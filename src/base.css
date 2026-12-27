@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 body{margin:0}
-#hero{position:relative;overflow:hidden;aspect-ratio:1200/700;background:#e38b1c;container-type:inline-size}
+#hero{position:relative;overflow:hidden;aspect-ratio:1200/700;background:#ece8e6;container-type:inline-size}
 #hero .texture{position:absolute;left:50%;top:49.93%;width:73.91667%;height:171.42857%;object-fit:cover;transform:translate(-50%,-50%) rotate(-90deg)}
 #hero h1{position:absolute;inset:0 0 auto;margin:0}
 #hero svg{display:block;width:100%}
@@ -25,3 +25,5 @@ body{margin:0}
   #hero.loading .copy,#hero.writing .copy{transition:none;opacity:0}
   #hero.loading h1,#hero.loading .mobile-art .fig-VECTOR,#hero.loading .mobile-art .fig-FRAME{visibility:hidden}
 }
+#hero:is(.loading,.writing) :is(.dots,.fig-ELLIPSE){visibility:hidden}
+#hero .mobile-art .fig-ELLIPSE{transform-origin:center!important}

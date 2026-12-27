@@ -25,7 +25,7 @@ const frames = [
   { width: 1200, height: 700, background: "#281ce3", layers: [
     ["169:2751", "", 0.0, 0.0, 1200.0, 700.0, 0.0, "sec-blue"],
     ["169:2752", "88aaeae8d1f7dd72.svg", -1.0, 10.0, 1200.0, 679.0, 0.0, "sec-crop-base"],
-    ["206:184", "014974170bf941d6.svg", 30.0, 164.0, 915.0, 187.0, 0.0, ""],
+    ["206:184", "014974170bf941d6.svg", 30.0, 164.0, 915.0, 187.0, 0.0, "sec-blog-heading"],
     ["169:2761", "914722464be4b93f.png", 70.0, 133.0, 115.0, 49.0, 0.0, "sec-photo"],
     ["169:2762", "6cc14d9206686e79.png", 565.0, 139.0, 116.0, 49.0, 0.0, "sec-photo"],
     ["169:2763", "4faa4dca001cfd96.png", 55.0, 331.0, 116.0, 48.0, 0.0, "sec-photo"],
@@ -42,12 +42,12 @@ const frames = [
     ["169:2773", "1ada95082b05ad65.svg", 1038.0, 107.0, 35.0, 35.0, 0.0, "sec-orb"],
     ["169:2774", "eb0ae7acb46df157.svg", 857.0, 296.0, 35.0, 35.0, 0.0, "sec-orb"],
     ["169:2775", "4cedc17a47b0da6b.svg", 1018.0, 116.0, 35.0, 35.0, 0.0, "sec-orb"],
-    ["207:257", "67ff441f3d329b33.svg", 601.0, 474.0, 419.0, 132.0, 0.0, ""],
+    ["207:257", "67ff441f3d329b33.svg", 601.0, 474.0, 419.0, 132.0, 0.0, "sec-blog-note"],
   ] },
   { width: 320, height: 332, background: "#281ce3", layers: [
     ["208:519", "", 0.0, 0.0, 320.0, 486.0, 0.0, "sec-blue"],
     ["208:520", "e00f25b69e95728a.svg", -36.6345, 56.3035, 395.0, 224.0, 45.09, "sec-crop-base"],
-    ["206:183", "6f7c3c5e805568f8.svg", 20.0, 64.0, 266.0, 75.0, 0.0, ""],
+    ["206:183", "6f7c3c5e805568f8.svg", 20.0, 64.0, 266.0, 75.0, 0.0, "sec-blog-heading"],
     ["208:521", "914722464be4b93f.png", 48.0, 46.0, 64.0, 27.0, 0.0, "sec-photo"],
     ["208:523", "4faa4dca001cfd96.png", 146.0, 126.0, 64.0, 26.0, 0.0, "sec-photo"],
     ["208:522", "6cc14d9206686e79.png", 245.0, 50.0, 64.0, 27.0, 0.0, "sec-photo"],
@@ -60,7 +60,7 @@ const frames = [
     ["208:529", "13a6c188c523bf3b.svg", 118.0, 20.0, 22.0, 22.0, 0.0, "sec-orb"],
     ["208:530", "13a6c188c523bf3b.svg", 200.0, 144.0, 22.0, 22.0, 0.0, "sec-orb"],
     ["208:533", "13a6c188c523bf3b.svg", 189.0, 155.0, 22.0, 22.0, 0.0, "sec-orb"],
-    ["208:541", "9a1998a1bb745610.svg", 160.0, 206.0, 126.0, 106.0, 0.0, ""],
+    ["208:541", "9a1998a1bb745610.svg", 160.0, 206.0, 126.0, 106.0, 0.0, "sec-blog-note"],
   ] },
   { width: 1200, height: 1302, background: "white", layers: [
     ["169:2881", "f5093acb5e379f33.png", 0.0, -1.0, 1201.0, 1707.0, 0.0, ""],
@@ -266,16 +266,236 @@ function prepareMotion(services,process,reveal,shownRows) {
   })
 }
 
+// Glyph bounds from the original .fig, desktop 206:184 and phone 206:183.
+const blogChars = "Аещёведублог,гдечестнорассказываю,какпробиваюсьвлюкс-маркетингвПариже."
+const blogBounds = [
+  [
+    [0,1.5,31.3,48.8], // А
+    [42.4,12.8,66.5,49.6], // е
+    [69.4,13.3,106.6,59], // щ
+    [107.5,0,131.6,49.6], // ё
+    [145.2,13.3,167,48.8], // в
+    [168.6,12.8,192.7,49.6], // е
+    [192.7,13.3,221.3,59], // д
+    [221.3,13.3,245.7,62.1], // у
+    [257.4,0,281.8,49.6], // б
+    [282.3,13.3,306.6,48.8], // л
+    [309.6,12.8,334.4,49.6], // о
+    [337.4,13.3,354.2,48.8], // г
+    [351.8,42.2,358.7,60], // ,
+    [374.8,13.3,391.6,48.8], // г
+    [389.2,13.3,417.8,59], // д
+    [418.7,12.8,442.7,49.6], // е
+    [456.3,13.2,477.4,48.8], // ч
+    [480.4,12.8,504.4,49.6], // е
+    [506.1,12.8,529.2,49.6], // с
+    [528.6,13.3,550.7,48.8], // т
+    [553.5,13.3,575,48.8], // н
+    [578,12.8,602.8,49.6], // о
+    [616.6,12.8,640.6,62.1], // р
+    [642.3,12.8,664.1,49.6], // а
+    [667.2,12.8,690.3,49.6], // с
+    [691.9,12.8,715,49.6], // с
+    [718,13.3,740.3,48.8], // к
+    [740.1,12.8,762,49.6], // а
+    [765.8,12.8,786.3,49.6], // з
+    [787.7,13.3,817.5,48.8], // ы
+    [821.9,13.3,843.6,48.8], // в
+    [845.3,12.8,867.1,49.6], // а
+    [869.5,12.8,905.3,49.6], // ю
+    [908,42.2,915,60], // ,
+    [2.6,75.7,24.9,111.3], // к
+    [24.7,75.3,46.6,112.1], // а
+    [50.9,75.7,73.2,111.3], // к
+    [85.1,75.7,106.6,111.3], // п
+    [110.9,75.3,134.9,124.5], // р
+    [136.7,75.3,161.4,112], // о
+    [163.2,62.5,187.6,112], // б
+    [190.6,75.7,212.7,111.3], // и
+    [217.1,75.7,238.8,111.3], // в
+    [240.5,75.3,262.3,112.1], // а
+    [264.7,75.3,300.5,112], // ю
+    [302.7,75.3,325.8,112], // с
+    [328.7,75.7,350,111.3], // ь
+    [363.8,75.7,385.5,111.3], // в
+    [396.8,75.7,421,111.3], // л
+    [423.4,75.3,459.2,112], // ю
+    [462.7,75.7,484.9,111.3], // к
+    [483.7,75.3,506.8,112], // с
+    [509.4,88.4,525.3,93.5], // -
+    [529.3,75.7,559.1,111.3], // м
+    [562.2,75.3,584,112.1], // а
+    [588.4,75.3,612.4,124.5], // р
+    [615.5,75.7,637.7,111.3], // к
+    [636.5,75.3,660.5,112], // е
+    [660.9,75.7,683,111.3], // т
+    [685.9,75.7,708,111.3], // и
+    [712.3,75.7,733.8,111.3], // н
+    [738.2,75.7,754.9,111.3], // г
+    [2.6,138.2,24.3,173.7], // в
+    [38.7,126.4,65.8,173.7], // П
+    [69.5,137.8,91.3,174.5], // а
+    [95.7,137.8,119.7,187], // р
+    [122.7,138.2,144.9,173.7], // и
+    [147.5,138.2,184.6,173.7], // ж
+    [184.8,137.8,208.8,174.5], // е
+    [211.8,165.8,218.2,174.1], // .
+  ],
+  [
+    [0,0.6,12.5,19.7], // А
+    [17,5.2,26.6,20], // е
+    [27.8,5.4,42.7,23.8], // щ
+    [43,0,52.7,20], // ё
+    [58.1,5.4,66.8,19.7], // в
+    [67.5,5.2,77.1,20], // е
+    [77.1,5.4,88.6,23.8], // д
+    [88.6,5.4,98.4,25.1], // у
+    [103,0,112.8,20], // б
+    [113,5.4,122.7,19.7], // л
+    [123.9,5.2,133.9,20], // о
+    [135.1,5.4,141.8,19.7], // г
+    [140.8,17,143.6,24.3], // ,
+    [150,5.4,156.8,19.7], // г
+    [155.8,5.4,167.2,23.8], // д
+    [167.6,5.2,177.2,20], // е
+    [182.7,5.3,191.1,19.7], // ч
+    [192.3,5.2,201.9,20], // е
+    [202.6,5.2,211.8,20], // с
+    [211.6,5.4,220.5,19.7], // т
+    [221.6,5.4,230.2,19.7], // н
+    [231.4,5.2,241.3,20], // о
+    [1,30.1,10.7,50], // р
+    [11.3,30.1,20.1,45], // а
+    [21.3,30.1,30.6,45], // с
+    [31.2,30.1,40.5,45], // с
+    [41.6,30.3,50.6,44.7], // к
+    [50.5,30.1,59.2,45], // а
+    [60.8,30.1,69,45], // з
+    [69.5,30.3,81.5,44.7], // ы
+    [83.2,30.3,91.9,44.7], // в
+    [92.6,30.1,101.3,45], // а
+    [102.3,30.1,116.6,45], // ю
+    [117.7,42,120.5,49.2], // ,
+    [126.9,30.3,135.8,44.7], // к
+    [135.8,30.1,144.5,45], // а
+    [146.3,30.3,155.2,44.7], // к
+    [160,30.3,168.5,44.7], // п
+    [170.3,30.1,179.9,50], // р
+    [180.6,30.1,190.5,45], // о
+    [191.2,25,201,45], // б
+    [202.2,30.3,211,44.7], // и
+    [212.8,30.3,221.5,44.7], // в
+    [222.2,30.1,230.9,45], // а
+    [231.8,30.1,246.2,45], // ю
+    [247,30.1,256.3,45], // с
+    [257.5,30.3,266,44.7], // ь
+    [1,55.3,9.7,69.6], // в
+    [14.3,55.3,23.9,69.6], // л
+    [24.9,55.1,39.2,69.9], // ю
+    [40.6,55.3,49.5,69.6], // к
+    [49,55.1,58.3,69.9], // с
+    [59.3,60.4,65.7,62.5], // -
+    [67.3,55.3,79.2,69.6], // м
+    [80.5,55.1,89.2,70], // а
+    [91,55.1,100.6,75], // р
+    [101.8,55.3,110.7,69.6], // к
+    [110.2,55.1,119.8,69.9], // е
+    [120,55.3,128.8,69.6], // т
+    [130,55.3,138.8,69.6], // и
+    [140.6,55.3,149.2,69.6], // н
+    [150.9,55.3,157.6,69.6], // г
+    [163,55.3,171.7,69.6], // в
+    [177.5,50.5,188.3,69.6], // П
+    [189.8,55.1,198.6,70], // а
+    [200.3,55.1,209.9,75], // р
+    [211.1,55.3,220,69.6], // и
+    [221.1,55.3,235.9,69.6], // ж
+    [236,55.1,245.6,69.9], // е
+    [246.8,66.4,249.4,69.8], // .
+  ]
+]
+
+// These are the movements of the revealing brush, in a 10×10 local box.
+// Only the unmodified, original vector image is painted on the page.
+const pen = {
+  А:'M1 9L5 1L9 9M2 6H8', е:'M1 5H9C9 -1 1 -1 1 5S8 10 9 7',
+  щ:'M1 1V7H5V1M5 7H8V1M8 7L9 10', ё:'M3 1H7M1 6H9C9 2 1 2 1 6S8 11 9 8',
+  в:'M1 9V1Q15 1 2 5Q15 6 1 9', д:'M1 7L3 1H8V7M1 10V7H9V10',
+  у:'M1 1L5 7L9 1Q5 10 1 9', б:'M9 1Q1 1 1 6C1 11 9 11 9 6S1 3 1 6',
+  л:'M1 9Q3 9 3 1H9V9', о:'M5 1C-1 1 -1 9 5 9S11 1 5 1',
+  г:'M1 9V1H9', ',':'M7 1L2 9', ч:'M1 1Q0 7 9 5M9 1V9',
+  с:'M9 3C8 0 1 0 1 5S8 10 9 7', т:'M0 1H10M5 1V9',
+  н:'M1 1V9M1 5H9M9 1V9', р:'M1 9V1M1 4C1 0 9 0 9 4S1 8 1 4',
+  а:'M1 3Q9 -3 9 9M9 4Q1 4 1 7T9 7', к:'M1 1V9M9 1L1 5L9 9',
+  з:'M1 2Q9 -1 9 3L5 5Q9 5 9 8T1 8', ы:'M1 1V9Q10 7 1 5M9 1V9',
+  ю:'M1 1V9M1 5H4C4 0 9 0 9 5S4 10 4 5', п:'M1 9V1H9V9',
+  и:'M1 1V9L9 1V9', ь:'M1 1V9Q17 7 1 5', '-':'M1 5H9',
+  м:'M1 9V1L5 9L9 1V9', П:'M1 9V1H9V9', ж:'M1 1L5 5L1 9M5 1V9M9 1L5 5L9 9',
+  '.':'M5 1V9'
+}
+
+const quiet = matchMedia('(prefers-reduced-motion: reduce)')
+const waitForMotion = animation => animation.finished.catch(()=>{})
+
+async function writeBlog(blog) {
+  const title = blog.querySelector('.sec-blog-heading')
+  const original = title.querySelector('img')
+  if (quiet.matches) return
+  await original.decode().catch(()=>{})
+  if (!title.isConnected || quiet.matches) return
+  const phone = compact.matches
+  const [width,height] = phone ? [266,75] : [915,187]
+  const strokes = blogBounds[Number(phone)].map(([x,y,r,b],i)=>
+    `<path transform="translate(${x} ${y}) scale(${(r-x)/10} ${(b-y)/10})"
+      d="${pen[blogChars[i]]}" pathLength="1" stroke-dasharray="1 1"/>`
+  )
+  title.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+    <mask maskUnits="userSpaceOnUse" id="blog-brush" x="0" y="0" width="${width}" height="${height}">
+      <g fill="none" stroke="white" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">${strokes.join('')}</g>
+    </mask>
+    <image width="${width}" height="${height}" preserveAspectRatio="none" href="${original.src}" mask="url(#blog-brush)"/>
+  </svg>`)
+  const mask = title.querySelector('svg')
+  const animations = Array.from(mask.querySelectorAll('path'), (path,i)=>
+    path.animate([
+      {strokeDashoffset:1,opacity:0},
+      {strokeDashoffset:.99,opacity:1,offset:.01},
+      {strokeDashoffset:0,opacity:1}
+    ],{duration:76,delay:i*30,fill:'backwards'}))
+  await waitForMotion(animations.at(-1))
+  mask.remove()
+  if (!title.isConnected) return
+  blog.classList.remove('sec-blog-pending')
+  if (quiet.matches) return
+  const pictures = blog.querySelectorAll('.sec-photo,.sec-orb')
+  await Promise.all(Array.from(pictures,item=>waitForMotion(
+    item.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'})
+  )))
+  if (!title.isConnected || quiet.matches) return
+  const note = blog.querySelector('.sec-blog-note')
+  blog.classList.remove('sec-blog-wait')
+  note.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:400,easing:'ease-out'})
+}
+
 export function mountSections() {
+  let blogStarted = false
+  let nextServiceStart = 0
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) entry.target.classList.toggle('sec-running',entry.isIntersecting)
   })
   const nodes = sections.map(id=>document.getElementById(id))
+  const blog = nodes[1]
+  const startBlog = new IntersectionObserver(entries=>{
+    if (blogStarted || !entries.some(entry=>entry.isIntersecting)) return
+    blogStarted = true
+    startBlog.disconnect()
+    writeBlog(blog).finally(()=>blog.classList.remove('sec-blog-pending','sec-blog-wait'))
+  })
   const shownRows = new Set()
   const reveal = new IntersectionObserver(entries=>{
     const incoming = entries.filter(entry=>entry.isIntersecting && entry.target.isConnected)
       .sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)
-    let delay=0
+    const now = performance.now()
     for (const {target} of incoming) {
       reveal.unobserve(target)
       if (target.classList.contains('sec-digit')) {
@@ -283,11 +503,13 @@ export function mountSections() {
       } else {
         const row = target.dataset.trigger
         shownRows.add(row)
+        // Keep adjacent starts distinct even when a fast scroll fires several callbacks.
+        const delay = Math.max(0,nextServiceStart-now)
+        nextServiceStart = now + delay + 550
         for (const item of nodes[2].querySelectorAll('[data-row="'+row+'"]')) {
           item.style.setProperty('--delay',delay+'ms')
           item.classList.add('sec-show')
         }
-        delay+=230
       }
     }
   },{rootMargin:`0px 0px -${Math.round(innerHeight*.12)}px 0px`})
@@ -299,6 +521,10 @@ export function mountSections() {
     if(nodes[3].classList.contains('sec-turn')) nodes[3].classList.add('sec-settled')
     nodes[3].classList.remove('sec-turn')
     nodes.forEach(draw)
+    if (!blogStarted && !quiet.matches) {
+      blog.classList.add('sec-blog-pending','sec-blog-wait')
+      startBlog.observe(blog)
+    } else blog.classList.remove('sec-blog-pending','sec-blog-wait')
     prepareMotion(nodes[2],nodes[3],reveal,shownRows)
   }
   render()

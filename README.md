@@ -37,3 +37,6 @@
 - Для локального запуска на другом порту доступна команда `PORT=4174 npm run preview` после `npm run build`.
 
 Счётчик использует файлы preloader-digits. Файлы должны оставаться рядом со src в сборке. Все шарики обрабатываются в src/orbs.js. Устаревший генератор из scratchpad для прелоадера больше не используется.
+
+## Второй этап
+Запуск проверенной сборки через `npm run build` и `PORT=4175 npm run preview`. Теперь /#gallery использует src/infinite.js. Прежние варианты доступны по /?gallery=classic#gallery и /?gallery=experimental#gallery. Предыдущая сборка сохранена меткой backup-before-stage-2. Разметка прелоадера в index.html, управление загрузкой в src/loader.js.

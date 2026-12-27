@@ -1,0 +1,42 @@
+#gallery.infinite {
+  touch-action: auto;
+  background: #281ce3;
+}
+#gallery.infinite [data-gallery-field] {
+  position: absolute;
+  inset: 24% 0 0;
+  height: auto;
+  overflow: clip;
+  touch-action: pan-y;
+  outline-offset: -4px;
+  outline-color: #ff63a3;
+}
+#gallery.infinite button[data-case] {
+  touch-action: none;
+  transform-origin: center;
+  scale: 1;
+  transition: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#gallery.infinite button[data-case]:focus-visible {
+  outline: 3px solid #ff63a3;
+}
+#gallery.infinite button[data-case]:is(:focus-visible,:hover) {
+  z-index: 20 !important;
+  scale: 1;
+}
+#gallery.infinite button[data-case][data-chosen] { z-index: 30 !important; }
+#gallery.infinite.gallery-dragging button[data-case] { cursor: grabbing }
+#gallery.infinite > :not([data-gallery-field]) { pointer-events:none; }
+/* A narrow scroll lane remains usable even at the closest zoom. */
+@media (pointer:coarse) {
+  #gallery.infinite [data-gallery-field]::after {
+    content:"";
+    position:absolute;
+    inset:0 0 0 auto;
+    width:6%;
+    z-index:40;
+    touch-action:pan-y;
+  }
+}

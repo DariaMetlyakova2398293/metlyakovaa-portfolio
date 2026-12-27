@@ -90,3 +90,46 @@ html.case-open, html.case-open body { overflow: hidden }
   box-shadow: 0 0 0 1px black;
   cursor: zoom-out;
 }
+.case-player { cursor: pointer }
+.case-controls {
+  position:absolute;
+  inset:auto 0 0;
+  display:grid;
+  grid-template-columns: 40px minmax(0,1fr) 40px;
+  align-items:center;
+  background:linear-gradient(transparent,rgba(0,0,0,.7));
+  padding:12px 0 2px;
+}
+.case-controls button {
+  position:relative;
+  border:none;
+  background:none;
+  cursor:pointer;
+  height:40px;
+  padding:0;
+  color:white;
+}
+.case-controls :focus-visible { outline:2px solid #ff619e; outline-offset:-2px }
+.case-seek { width:100%; min-width:0; margin:0; height:36px; accent-color:#ff619e; cursor:pointer }
+.case-controls button::before {
+  content:'';
+  display:block;
+  margin:auto;
+  width:16px;
+  height:16px;
+  background:currentColor;
+}
+.case-play::before { clip-path:polygon(15% 0,100% 50%,15% 100%) }
+.case-play.playing::before { clip-path:polygon(10% 0,40% 0,40% 100%,60% 100%,60% 0,90% 0,90% 100%,10% 100%) }
+.case-sound::before { clip-path:polygon(0 30%,27% 30%,65% 0,65% 100%,27% 70%,0 70%) }
+.case-sound::after {
+  content:'';
+  position:absolute;
+  top:13px;
+  left:20px;
+  width:6px;
+  height:14px;
+  border-right:2px solid;
+  border-radius:50%;
+}
+.case-sound.muted::after { top:9px; height:22px; left:15px; border-radius:0; transform:rotate(-45deg) }

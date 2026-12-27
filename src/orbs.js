@@ -13,7 +13,8 @@ document.addEventListener('pointerdown', e => {
   else orb.style.zIndex = ++order
   orb.dataset.held = ''
   orb.setPointerCapture(e.pointerId)
-  active.set(e.pointerId, {orb,area,svg,dx:e.clientX-box.left,dy:e.clientY-box.top})
+  const origin=area.getBoundingClientRect()
+  active.set(e.pointerId, {orb,area,svg,color:ink(orb),x:box.left-origin.left+box.width/2,y:box.top-origin.top+box.height/2,dx:e.clientX-box.left,dy:e.clientY-box.top})
   e.preventDefault()
 })
 document.addEventListener('pointermove', e => {
@@ -24,6 +25,7 @@ document.addEventListener('pointermove', e => {
   const box = orb.getBoundingClientRect()
   const x = clamp(e.clientX-dx-bounds.left,bounds.width-box.width)
   const y = clamp(e.clientY-dy-bounds.top,bounds.height-box.height)
+  splash(drag,x+box.width/2,y+box.height/2,box.width/2)
   if (svg) {
     const scale = svg.getScreenCTM()
     orb.setAttribute('x',orb.x.baseVal.value+(bounds.left+x-box.left)/scale.a)
@@ -41,3 +43,37 @@ function release(e) {
   active.delete(e.pointerId)
 }
 for (const name of ['pointerup','pointercancel','lostpointercapture']) document.addEventListener(name, release)
+
+// Paint only while the pointer moves. Each drop has a fixed landing spot.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const blue = new Set('169:2952 169:2964 169:2954 169:2959 174:6078 174:6079 174:6080 208:319 208:337 208:342 208:344 208:347 208:345 208:403 208:404 208:440 208:411 208:409 208:439'.split(' '))
+function ink(orb){
+  if(orb.dataset.ink)return orb.dataset.ink
+  if(orb.dataset.node)return blue.has(orb.dataset.node)?'#281ce3':'#ff609f'
+  if(orb.ownerSVGElement)return /Ellipse (15_2|20|42)$/.test(decodeURIComponent(orb.href.baseVal))?'white':'#281ce3'
+  return /1ada95|eb0ae7|fd38e3/.test(orb.querySelector('img').src)?'#ff609f':/b0208e/.test(orb.querySelector('img').src)?'#281ce3':'white'
+}
+const wet = new Set()
+function splash(drag,x,y,r){
+  if(reduced.matches)return
+  const dx=x-drag.x,dy=y-drag.y,d=Math.hypot(dx,dy)
+  if(d<Math.max(3,r*.28))return
+  const count=Math.min(6,Math.ceil(d/Math.max(5,r*.5)))
+  for(let i=0;i<count;i++){
+    const t=(i+Math.random())/count
+    const spread=(Math.random()-.5)*r*2.35
+    const size=Math.max(1,r*(.07+.45*Math.random()**3))
+    const drop=document.createElement('i')
+    drop.className='paint-drop'
+    const left=drag.x+t*dx-dy/d*spread,top=drag.y+t*dy+dx/d*spread
+    drop.style.cssText='left:'+left+'px;top:'+top+'px;width:'+size+'px;height:'+size*(1+Math.random()*.55)+'px;background:'+drag.color+';rotate:'+(Math.atan2(dy,dx)-Math.PI/2)+'rad'
+    if(wet.size>=84){const first=wet.values().next().value;wet.delete(first);first.cancel()}
+    if(drag.area.id==="blog")drag.area.querySelector(".sec-blog-heading").before(drop)
+    else drag.area.append(drop)
+    const anim=drop.animate([{opacity:.68,scale:'.65'},{opacity:.56,scale:1,offset:.12},{opacity:0,scale:'.92'}],{duration:600+Math.random()*600,easing:'ease-out'})
+    wet.add(anim)
+    anim.onfinish=anim.oncancel=()=>{wet.delete(anim);drop.remove()}
+
+  }
+  drag.x=x;drag.y=y
+}

@@ -6,6 +6,7 @@ for(const [index,[x,y]] of positions.entries()){
  dot.style.left=(x-17.5)/12+'%'
  dot.style.top=(y-17.5)/7+'%'
  const pink=[1,2,3,5,7,8,9].includes(index)
+ dot.dataset.ink=pink?'#ff609f':'#281ce3'
  dot.style.backgroundImage='url(./src/fig/'+(pink?'169-2953':'169-2952')+'.svg)'
  dot.style.backgroundSize='contain'
  hero.querySelector('.dots').append(dot)
@@ -50,18 +51,27 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   for(const e of mobileArt.querySelectorAll('.fig-FRAME'))e.animate([{opacity:0},{opacity:1}],{delay:2700,duration:350,fill:'backwards'})
  }
  path.style.strokeDasharray=length
- path.animate([{strokeDashoffset:length},{strokeDashoffset:0}],{duration:2700,easing:'ease-in-out'}).finished.finally(()=>hero.classList.remove('writing'))
+ path.animate([{strokeDashoffset:length},{strokeDashoffset:0}],{duration:2700,easing:'ease-in-out'}).finished.finally(()=>{
+   hero.classList.remove('writing')
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+   const balls=[...hero.querySelectorAll(narrow.matches?'.mobile-art .fig-ELLIPSE':'.dots i')]
+   balls.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
+   balls.forEach((ball,i)=>ball.animate([
+     {scale:'0',opacity:0},{scale:'1.12',opacity:1,offset:.60},
+     {scale:'.96',opacity:1,offset:.83},{scale:'1',opacity:1}
+   ],{duration:445,delay:i*24,easing:'ease-out',fill:'backwards'}))
+ })
 }
 }
 import {loadIntro} from './loader.js'
 hero.classList.add('loading')
 loadIntro().finally(()=>{
- hero.classList.remove('loading')
  writeName()
+ hero.classList.remove('loading')
 })
 import {openCase,availableCases} from './cases.js'
-const experiment=new URLSearchParams(location.search).get('gallery')==='experimental'
-const {mountGallery}=await (experiment?import('./experimental.js'):import('./gallery.js'))
+const version=new URLSearchParams(location.search).get('gallery')
+const {mountGallery}=await (version==='experimental'?import('./experimental.js'):version==='classic'?import('./gallery.js'):import('./infinite.js'))
 mountGallery(openCase,availableCases)
 
 if(location.hash==='#gallery')document.getElementById('gallery').scrollIntoView()

@@ -7,3 +7,9 @@
 #hero .fig-ELLIPSE,#blog .sec-orb {z-index:2}
 #hero .mobile-art .fig-VECTOR {pointer-events:none}
 #hero .mobile-art .fig-FRAME {pointer-events:none}
+.paint-drop{position:absolute;display:block;pointer-events:none;user-select:none;border-radius:52% 48% 58% 42% / 63% 55% 45% 37%;translate:-50% -50%;z-index:1}
+#contacts .sec-dots,#contacts a,#hero .dots{z-index:3}
+#hero .copy{position:absolute;inset:0;pointer-events:none;z-index:2}
+#hero .mobile-art .fig-FRAME,#blog .sec-blog-note{z-index:2}
+#hero .mobile-art .fig-ELLIPSE,#blog .sec-orb{z-index:3}
+#blog .paint-drop{z-index:auto}

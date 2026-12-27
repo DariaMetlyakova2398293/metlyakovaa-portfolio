@@ -35,6 +35,7 @@ export function openCase(index, trigger) {
   if (player && films.has(index)) {
     player.src = './media/' + films.get(index) + '.mp4'
     player.setAttribute('aria-label', data.title)
+    installPlayer(player)
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const previews = installPreviews(dialog, panel, motion)
@@ -102,7 +103,7 @@ function installPreviews(dialog, panel, motion) {
     const root = dialog.getBoundingClientRect()
     const ratio = img.naturalWidth / img.naturalHeight
     const width = Math.min(innerWidth - 16, (innerHeight - 16) * ratio,
-      Math.max(frame.width, frame.height * ratio) * 1.65)
+      Math.min(frame.width, frame.height * ratio) * 1.16)
     const height = width / ratio
     const x = frame.left + frame.width / 2
     const y = frame.top + frame.height / 2
@@ -159,4 +160,41 @@ function installPreviews(dialog, panel, motion) {
     })
   }
   return events
+}
+
+// Keep playback inside the card on browsers that ignore controlsList.
+function installPlayer(video) {
+  video.controls = false
+  video.playsInline = true
+  video.disablePictureInPicture = true
+  const bar = element('div', video.parentElement, 'case-controls')
+  const play = element('button', bar, 'case-play')
+  const seek = element('input', bar, 'case-seek')
+  const audio = element('button', bar, 'case-sound')
+  play.type = audio.type = 'button'
+  seek.type = 'range'
+  seek.setAttribute('aria-label','Перемотка')
+  seek.min = seek.value = '0'
+  seek.step = '0.1'
+  seek.disabled = true
+  function state() {
+    play.setAttribute('aria-label',video.paused ? 'Воспроизвести' : 'Пауза')
+    audio.setAttribute('aria-label',video.muted ? 'Включить звук' : 'Выключить звук')
+    play.classList.toggle('playing',!video.paused)
+    audio.classList.toggle('muted',video.muted)
+  }
+  function toggle() {
+    if (video.paused) video.play().catch(state)
+    else video.pause()
+  }
+  play.onclick = video.onclick = toggle
+  audio.onclick = () => { video.muted = !video.muted }
+  video.onplay = video.onpause = video.onvolumechange = state
+  video.onloadedmetadata = () => {
+    seek.max = video.duration
+    seek.disabled = false
+  }
+  video.ontimeupdate = () => { seek.value = video.currentTime }
+  seek.oninput = () => { video.currentTime = seek.valueAsNumber }
+  state()
 }
