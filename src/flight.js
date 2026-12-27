@@ -1,3 +1,4 @@
+import {previews} from './gallery-assets/previews.js'
 import {desktop,mobile} from './gallery-assets/frames.js'
 
 // Lateral position and elevation at the plane of the camera's focus.
@@ -22,7 +23,10 @@ export function mountGallery(openCase,available){
    root.classList.toggle('rest',quiet.matches)
    stage=document.createElement('div')
    stage.className='flight-stage'
-   stage.innerHTML=phone.matches?mobile:desktop
+   // Rewrite URLs before the parser can request full-resolution case files.
+   stage.innerHTML=(phone.matches?mobile:desktop)
+     .replaceAll('loading="lazy"','loading="eager"')
+     .replace(/src="([^"]+)"/g,(_,src)=>'src="'+(previews[src]||src)+'"')
    const title=document.createElement('div')
    title.className='flight-title'
    title.append(...stage.querySelectorAll('[data-node="169:2780"],[data-node="169:2782"],[data-node="208:334"],[data-node="210:1190"]'))
@@ -34,7 +38,21 @@ export function mountGallery(openCase,available){
      const [id,x,y]=route[i]
      button.disabled=!available.includes(id)
      button.setAttribute('aria-haspopup','dialog')
-     button.querySelectorAll('img').forEach(img=>img.loading='lazy')
+     button.dataset.pending=''
+     button.style.zIndex=buttons.length-i
+     const layers=Array.from(button.querySelectorAll('img'),async img=>{
+       img.decoding='async'
+       img.fetchPriority=i<5 && location.hash==='#gallery'?'high':'auto'
+       try { await img.decode() }
+       catch {
+         if(img.naturalWidth)return
+         const src=img.getAttribute('src')
+         img.src=Object.keys(previews).find(key=>previews[key]===src)||src
+         await img.decode()
+       }
+     })
+     Promise.all(layers).then(()=>delete button.dataset.pending)
+       .catch(error=>console.error('Card image failed',id,error))
      button.addEventListener('focus',()=>{
        if(locked||quiet.matches||!button.matches(':focus-visible'))return
        const rect=button.getBoundingClientRect()
@@ -60,10 +78,15 @@ export function mountGallery(openCase,available){
  }
  function measure(){
    if(locked)return
-   if(quiet.matches){root.style.height='';return}
+   if(quiet.matches){step=0;root.style.height='';return}
    const w=stage.clientWidth,h=stage.clientHeight
+   const oldStep=step
+   const offset=-root.getBoundingClientRect().top
    step=Math.round(Math.max(260,h*(phone.matches?.48:.42)))
    root.style.height=h+step*(cards.length-1)+'px'
+   if(oldStep && oldStep!==step && offset>0 && offset<=oldStep*(cards.length-1)){
+     window.scrollBy({top:offset*(step/oldStep-1),behavior:'instant'})
+   }
    const width=Math.min(w*(phone.matches?.435:.236),h*.326)
    for(const {button} of cards){
      button.style.width=width+'px'
@@ -94,8 +117,9 @@ export function mountGallery(openCase,available){
      const py=(elevation+.018*Math.cos(position*1.3))*(1-settle)
      button.style.transform='translate3d(calc(-50% + '+w*px+'px),calc(-50% + '+h*py+'px),'+1000*(1-distance)+'px)'
      button.style.opacity=alpha
-     button.style.pointerEvents=alpha>.5?'auto':'none'
-     button.style.zIndex=cards.length-i
+     const hit=alpha>.5?'auto':'none'
+     if(button.style.pointerEvents!==hit)button.style.pointerEvents=hit
+
      button.toggleAttribute('data-near',Math.abs(depth)<.55)
 
    }

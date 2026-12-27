@@ -23,9 +23,17 @@
  .flight-title{width:min(100%,57svh);aspect-ratio:320/543}
 }
 #gallery.flight.rest .flight-stage{position:relative;height:auto;padding-top:min(26vw,24svh)}
-#gallery.flight.rest [data-gallery-field]{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4vw;padding:4vw;height:auto;perspective:none}
+#gallery.flight.rest [data-gallery-field]{position:relative;inset:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4vw;padding:4vw;height:auto;perspective:none}
 #gallery.flight.rest button[data-case]{position:relative;inset:auto!important;width:clamp(150px,22vw,300px)!important;height:auto!important;aspect-ratio:204/253}
 @media(max-width:639px){
  #gallery.flight.rest .flight-stage{padding-top:min(41vw,23svh)}
  #gallery.flight.rest button[data-case]{width:40vw!important}
 }
+
+#gallery.flight button[data-pending]{visibility:hidden}
+#gallery.flight button[data-case]{
+  -webkit-tap-highlight-color:transparent;
+  backface-visibility:hidden;
+}
+#gallery.flight button[data-case] span{transform:none!important}
+#gallery.flight button[data-case]:active{filter:brightness(.96)}

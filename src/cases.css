@@ -140,3 +140,16 @@ html.case-open, html.case-open body { overflow: hidden }
   outline:none !important;
   box-shadow:none !important;
 }
+
+html.case-gutter { scrollbar-gutter:stable }
+.case-dialog { outline:none; -webkit-tap-highlight-color:transparent }
+.case-panel { background:#f9f9f9 }
+.case-panel.case-loading > .case-box:not(.case-back) { opacity:0 }
+@media (prefers-reduced-motion:no-preference) {
+  .case-dialog::backdrop { transition:opacity 150ms ease }
+  @starting-style { .case-dialog::backdrop { opacity:0 } }
+  .case-dialog.case-closing::backdrop { opacity:0 }
+  .case-panel > .case-box { transition:opacity 110ms ease-out }
+  .case-panel.case-loading > .case-box { transition:none }
+}
+.case-wait{position:absolute;inset:0;margin:auto;width:min(36%,26vh);aspect-ratio:1;object-fit:cover;pointer-events:none}

@@ -3,6 +3,35 @@ const films = new Map([[5, 'alfa-8-march'], [6, 'sber-incassator'], [14, 'blog']
 export const availableCases = Object.freeze([...details.keys()])
 let active = false
 
+// Prepare just the pointed-at case, without attaching video sources.
+let warmed
+function warmImages(event) {
+  const button = event.target.closest?.('button[data-case]')
+  if (!button || active || button.disabled || warmed?.button === button) return
+  const data = details[Number(button.dataset.case)]
+  if (!data) return
+  const template = document.createElement('template')
+  template.innerHTML = data.html
+  const images = [...template.content.querySelectorAll('img')].map(source => {
+    const img = new Image()
+    img.src = source.getAttribute('src')
+    img.decode().catch(() => {})
+    return img
+  })
+  warmed = {button,images}
+}
+// Passing prints under a stationary mouse must not start 15 detail downloads.
+for (const type of ['focusin','pointerdown']) document.addEventListener(type,warmImages)
+let hover
+document.addEventListener('pointerover',event=>{
+  clearTimeout(hover)
+  const button=event.target.closest?.('button[data-case]')
+  if(button && event.pointerType==='mouse')hover=setTimeout(()=>{
+    if(button.matches(':hover'))warmImages(event)
+  },120)
+})
+
+
 function element(tag, parent, className, content) {
   const item = document.createElement(tag)
   item.className = className
@@ -28,6 +57,29 @@ export function openCase(index, trigger) {
   const panel = element('article', dialog, 'case-panel')
   panel.tabIndex = 0
   panel.innerHTML = data.html
+  // Start loading every layer now, including layers outside the initial zoom.
+  const images = [...dialog.querySelectorAll('img')]
+  for (const img of images) img.loading = 'eager'
+  const pending = images.filter(img => !img.complete)
+  if (pending.length) {
+    panel.classList.add('case-loading')
+    const thumb=trigger?.querySelector('img:not([src$=".svg"])')
+    const cover=thumb?.cloneNode()
+    if(cover){
+      cover.className='case-wait'
+      cover.removeAttribute('style')
+      panel.append(cover)
+    }
+    const reveal = () => {
+      panel.classList.remove('case-loading')
+      cover?.remove()
+    }
+    const timeout = setTimeout(reveal, 1600)
+    Promise.allSettled(pending.map(img => img.decode())).then(() => {
+      clearTimeout(timeout)
+      reveal()
+    })
+  }
   const text = panel.querySelector('.case-text')
   element('h3', text, 'case-hidden', data.title).id = 'case-title'
   element('p', text, 'case-paragraph', data.body)
@@ -43,13 +95,16 @@ export function openCase(index, trigger) {
   function move(back) {
     if (motion.matches || !trigger?.isConnected || !dialog.animate) return
     const a = trigger.getBoundingClientRect()
+    // If Escape interrupts entry, start from the current transform.
+    const style = getComputedStyle(dialog)
+    const from = back ? {transform:style.transform,opacity:style.opacity} : null
     animation?.cancel()
     const b = dialog.getBoundingClientRect()
     const x = a.left - b.left + (a.width - b.width) / 2
     const y = a.top - b.top + (a.height - b.height) / 2
     const small = { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + a.width/b.width + ',' + a.height/b.height + ')', opacity: .4 }
     const full = { transform: 'none', opacity: 1 }
-    animation = dialog.animate(back ? [full, small] : [small, full], {
+    animation = dialog.animate(back ? [from, small] : [small, full], {
       duration: back ? 165 : 480, easing: 'cubic-bezier(.22,.75,.22,1)', fill: back ? 'both' : 'backwards'
     })
     return animation.finished.catch(() => {})
@@ -76,7 +131,6 @@ export function openCase(index, trigger) {
     dialog.close()
     // Native close events are queued. Unlock the gallery on the final frame.
     finish()
-
   }
   dialog.oncancel = close.onclick = dismiss
   dialog.onclose = finish
@@ -86,11 +140,12 @@ export function openCase(index, trigger) {
     player?.pause()
     previews.abort()
     dialog.remove()
-    document.documentElement.classList.remove('case-open')
+    document.documentElement.classList.remove('case-open','case-gutter')
     active = false
     trigger?.focus({preventScroll:true})
     trigger?.dispatchEvent(new Event('caseclosed'))
   }
+  if (innerWidth > document.documentElement.clientWidth) document.documentElement.classList.add('case-gutter')
   document.documentElement.classList.add('case-open')
   dialog.showModal()
   move(false)
