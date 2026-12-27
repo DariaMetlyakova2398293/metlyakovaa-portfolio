@@ -134,7 +134,6 @@ const frames = [
 
 const assets = './src/section-assets/'
 const compact = matchMedia('(max-width: 639px)')
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const sections = ['about','blog','services','process','contacts']
 const links = [
   ['Telegram', 'https://t.me/metlyakovaa'],
@@ -175,13 +174,17 @@ function contacts(mobile) {
   return `<svg viewBox="0 0 ${width} ${height}" fill="none" aria-hidden="true">
     ${layer(mobile ? 'Rectangle 23' : 'Rectangle 22')}
     ${mobile ? layer(invitation)+layer('(contacts)') : layer('(contacts)')+layer(invitation)}
-    ${dots.map(n => layer('Ellipse '+n,'sec-orb')).join('')}
-    ${layer(brief)}${buttons.map(n => layer('Group '+n)).join('')}
-    ${layer(links[4][0])}${layer(note)}</svg>` +
+    ${layer(brief)}${layer(note)}</svg>` +
     links.map(([label,href],i) => {
       const [x,y,w,h] = areas[i]
-      return `<a href="${href}" aria-label="${label}" style="${position(x,y,w,h,width,height)}"></a>`
-    }).join('')
+      const name = i < 4 ? 'Group '+buttons[i] : label
+      return `<a href="${href}" aria-label="${label}" style="${position(x,y,w,h,width,height)}">
+        <svg aria-hidden="true" viewBox="${x} ${y} ${w} ${h}" fill="none">${layer(name)}</svg>
+      </a>`
+    }).join('') +
+    `<svg class="sec-dots" viewBox="0 0 ${width} ${height}" fill="none" aria-hidden="true">
+      ${dots.map(n => layer('Ellipse '+n,'sec-orb')).join('')}
+    </svg>`
 }
 
 function position(x,y,w,h,width,height) {
@@ -202,11 +205,65 @@ function draw(section,i) {
       const content = file ? `<img alt="" src="${assets}${file}" loading="lazy" decoding="async" draggable="false">` : ''
       return `<div aria-hidden="true" class="sec-item ${cls}" data-layer="${node}" style="${style}">${content}</div>`
     }).join('') : contacts(mobile))
-  for (const dot of section.querySelectorAll('.sec-orb')) {
-    dot.onpointerenter = dot.onpointerdown = () => {
-      if (!reduced.matches) dot.animate([{transform:'none'},{transform:'translate(40%,-55%) scale(1.16)'},{transform:'none'}],{duration:560})
-    }
+}
+
+// The four figures share a single source PNG. Follow its paper edges so each
+// cutout can pivot around its feet without stretching the original drawing.
+const cuts = [
+  [[0,0],[0,420]],
+  [[99,0],[107,116],[99,135],[91,174],[97,196],[108,198],[105,225],[108,242],[100,285],[112,420]],
+  [[185,0],[186,120],[199,157],[201,188],[197,210],[195,244],[187,251],[193,270],[215,420]],
+  [[295,0],[293,164],[296,188],[307,188],[302,228],[297,420]],
+  [[420,0],[420,420]]
+]
+function cutPaper(group,side) {
+  const source = group.querySelector('img')
+  const pieces = []
+  for(let i=0;i<4;i++){
+    const paper = document.createElement('span')
+    paper.className = 'sec-cut'
+    const border = [...cuts[i],...cuts[i+1].slice().reverse()]
+    paper.style.clipPath = 'polygon('+border.map(([x,y])=>x/4.2+'% '+y/4.2+'%').join(',')+')'
+    paper.style.transformOrigin = [13,37,59,84][i]+'% 95%'
+    paper.style.setProperty('--tilt',[.7,-.85,.56,-.68][i]+'deg')
+    paper.style.setProperty('--cycle',([4.1,5.3,4.7,5.8][i]+side*.5)+'s')
+    paper.style.setProperty('--offset',(-i*.94-side*1.67)+'s')
+    paper.append(source.cloneNode())
+    pieces.push(paper)
   }
+  group.replaceChildren(...pieces)
+}
+
+// Layer order differs between the two layouts. Keep each label, backing and
+// paragraph on the same timeline regardless of the Figma stacking order.
+const serviceGroups = [
+  ['169:2884','169:2901','207:185','208:331','208:332','210:751','210:1188'],
+  ['207:260','207:263','210:756','207:188','210:760','207:194'],
+  ['207:265','208:267','210:763','207:195','210:766','207:196'],
+  ['208:270','208:273','207:197','210:774','210:775','210:776','210:773','207:198']
+]
+const digitOrder = [
+  ['169:2860','169:2861','169:2862','169:2863'],
+  ['210:872','210:880','210:878','210:879']
+]
+
+function prepareMotion(services,process,reveal,shownRows) {
+  services.querySelectorAll('.sec-people').forEach(cutPaper)
+  serviceGroups.forEach((ids,index)=>{
+    const layers = ids.map(id=>services.querySelector('[data-layer="'+id+'"]')).filter(Boolean)
+    const trigger = layers.reduce((first,item)=>item.offsetTop<first.offsetTop?item:first)
+    for (const item of layers) item.dataset.row = index
+    trigger.dataset.trigger = index
+    if(shownRows.has(String(index))) {
+      for (const item of layers) item.classList.add('sec-settled')
+    } else reveal.observe(trigger)
+  })
+  const order = digitOrder[Number(compact.matches)]
+  order.forEach((id,step)=>{
+    const digit = process.querySelector('[data-layer="'+id+'"]')
+    digit.style.setProperty('--step',step)
+    if (!step && !process.classList.contains('sec-settled')) reveal.observe(digit)
+  })
 }
 
 export function mountSections() {
@@ -214,7 +271,36 @@ export function mountSections() {
     for (const entry of entries) entry.target.classList.toggle('sec-running',entry.isIntersecting)
   })
   const nodes = sections.map(id=>document.getElementById(id))
-  const render = () => nodes.forEach(draw)
+  const shownRows = new Set()
+  const reveal = new IntersectionObserver(entries=>{
+    const incoming = entries.filter(entry=>entry.isIntersecting && entry.target.isConnected)
+      .sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)
+    let delay=0
+    for (const {target} of incoming) {
+      reveal.unobserve(target)
+      if (target.classList.contains('sec-digit')) {
+        nodes[3].classList.add('sec-turn')
+      } else {
+        const row = target.dataset.trigger
+        shownRows.add(row)
+        for (const item of nodes[2].querySelectorAll('[data-row="'+row+'"]')) {
+          item.style.setProperty('--delay',delay+'ms')
+          item.classList.add('sec-show')
+        }
+        delay+=230
+      }
+    }
+  },{rootMargin:`0px 0px -${Math.round(innerHeight*.12)}px 0px`})
+  let renderedMobile
+  const render = () => {
+    if(renderedMobile === compact.matches) return
+    renderedMobile = compact.matches
+    reveal.disconnect()
+    if(nodes[3].classList.contains('sec-turn')) nodes[3].classList.add('sec-settled')
+    nodes[3].classList.remove('sec-turn')
+    nodes.forEach(draw)
+    prepareMotion(nodes[2],nodes[3],reveal,shownRows)
+  }
   render()
   nodes.forEach(section=>observer.observe(section))
   compact.addEventListener('change',render)

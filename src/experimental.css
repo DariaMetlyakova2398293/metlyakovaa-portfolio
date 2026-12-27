@@ -1,0 +1,31 @@
+#gallery.experimental {
+  touch-action: auto;
+  background: #281ce3;
+}
+#gallery.experimental [data-gallery-field] {
+  position: absolute;
+  inset: 24% 0 0;
+  height: auto;
+  overflow: clip;
+  touch-action: pan-y;
+  outline-offset: -4px;
+  outline-color: #ff63a3;
+}
+#gallery.experimental button[data-case] {
+  touch-action: none;
+  transform-origin: center;
+  scale: 1;
+  transition: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#gallery.experimental button[data-case]:focus-visible {
+  outline: 3px solid #ff63a3;
+}
+#gallery.experimental button[data-case]:is(:focus-visible,:hover) {
+  z-index: 20 !important;
+  scale: 1;
+}
+#gallery.experimental button[data-case][data-chosen] { z-index: 30 !important; }
+#gallery.experimental.gallery-dragging button[data-case] { cursor: grabbing }
+#gallery.experimental > :not([data-gallery-field]) { pointer-events:none; }

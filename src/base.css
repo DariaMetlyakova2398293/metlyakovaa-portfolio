@@ -10,7 +10,6 @@ body{margin:0}
 #hero .dots{position:absolute;inset:0;pointer-events:none}
 #hero .dots i{position:absolute;width:2.91667%;aspect-ratio:1;pointer-events:auto;background-repeat:no-repeat;transition:transform .32s ease-out}
 @media(prefers-reduced-motion:no-preference){
-#hero .dots i:is(:hover,.play){transform:translate(24%,-27%) scale(1.22)}
 #hero.writing image{mask:url(#ink)}
 #hero.writing .copy{opacity:0}
 #hero .copy{transition:opacity .35s}
@@ -21,7 +20,8 @@ body{margin:0}
 #hero .mobile-art{display:block;position:absolute;inset:0}
 #hero .texture,#hero .dots{display:none}
 #hero h1,#hero .copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#hero .fig-ELLIPSE{transition:translate .3s,scale .3s}
-#hero .fig-ELLIPSE:is(:hover,:active){translate:15% -22%;scale:1.2}
 }
-@media(prefers-reduced-motion:reduce){#hero .fig-ELLIPSE{transition:none;translate:none!important;scale:none!important}}
+@media(prefers-reduced-motion:no-preference){
+  #hero.loading .copy,#hero.writing .copy{transition:none;opacity:0}
+  #hero.loading h1,#hero.loading .mobile-art .fig-VECTOR,#hero.loading .mobile-art .fig-FRAME{visibility:hidden}
+}

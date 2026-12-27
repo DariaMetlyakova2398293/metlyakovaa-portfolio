@@ -37,6 +37,7 @@ export function openCase(index, trigger) {
     player.setAttribute('aria-label', data.title)
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const previews = installPreviews(dialog, panel, motion)
   let animation, closing = false
   function move(back) {
     if (motion.matches || !trigger?.isConnected || !dialog.animate) return
@@ -56,6 +57,7 @@ export function openCase(index, trigger) {
     event.preventDefault()
     if (closing) return
     closing = true
+    previews.abort()
     player?.pause()
     await move(true)
     dialog.close()
@@ -63,13 +65,98 @@ export function openCase(index, trigger) {
   dialog.oncancel = close.onclick = dismiss
   dialog.onclose = () => {
     player?.pause()
+    previews.abort()
     dialog.remove()
     document.documentElement.classList.remove('case-open')
     active = false
     trigger?.focus({preventScroll:true})
+    trigger?.dispatchEvent(new Event('caseclosed'))
   }
   document.documentElement.classList.add('case-open')
   dialog.showModal()
   move(false)
   return true
+}
+
+// Keep the source in place as the pointer target. A sibling of the scrolling
+// article can extend beyond the panel without changing its layout or scroll area.
+function installPreviews(dialog, panel, motion) {
+  const events = new AbortController()
+  const listen = (node, type, fn) => node.addEventListener(type, fn, {signal:events.signal})
+  let current
+  function hide() {
+    if (!current) return
+    const {clone, box, start} = current
+    current = null
+    box.setAttribute('aria-expanded', 'false')
+    clone.style.pointerEvents = 'none'
+    if (motion.matches) return clone.remove()
+    const style = getComputedStyle(clone)
+    clone.animate([{transform:style.transform, opacity:style.opacity}, start],
+      {duration:180, easing:'ease-out'}).finished.then(()=>clone.remove(),()=>clone.remove())
+  }
+  function show(box, img, pinned) {
+    if (current?.box === box || !img.naturalWidth) return
+    hide()
+    const frame = box.getBoundingClientRect()
+    const root = dialog.getBoundingClientRect()
+    const ratio = img.naturalWidth / img.naturalHeight
+    const width = Math.min(innerWidth - 16, (innerHeight - 16) * ratio,
+      Math.max(frame.width, frame.height * ratio) * 1.65)
+    const height = width / ratio
+    const x = frame.left + frame.width / 2
+    const y = frame.top + frame.height / 2
+    const left = Math.max(8, Math.min(innerWidth - width - 8, x - width / 2))
+    const top = Math.max(8, Math.min(innerHeight - height - 8, y - height / 2))
+    const clone = element('img', dialog, 'case-preview')
+    clone.src = img.currentSrc || img.src
+    clone.alt = ''
+    Object.assign(clone.style, {left:left-root.left+'px', top:top-root.top+'px',
+      width:width+'px', height:height+'px', pointerEvents:pinned?'auto':'none'})
+    const start = {transform:'translate('+(x-left-width/2)+'px,'+(y-top-height/2)+'px) scale('+
+      Math.min(frame.width/width, frame.height/height)+')', opacity:0}
+    current = {box,clone,start,pinned}
+    box.setAttribute('aria-expanded','true')
+    if (!motion.matches) clone.animate([start,{transform:'none',opacity:1}],{duration:230,easing:'ease-out'})
+  }
+  listen(dialog,'keydown', e => {
+    dialog.classList.add('case-keyboard')
+    if (e.key==='Escape' && current?.pinned) {
+      e.preventDefault()
+      hide()
+    }
+  })
+  listen(dialog,'pointerdown', e => {
+    dialog.classList.remove('case-keyboard')
+    if (current && !current.box.contains(e.target) && e.target!==current.clone) hide()
+  })
+  listen(dialog,'click', e => { if (e.target===current?.clone) hide() })
+  listen(panel,'scroll',hide)
+  listen(window,'resize',hide)
+  for (const [i,box] of [...panel.querySelectorAll('.case-media:not(.case-video)')].entries()) {
+    const img = box.querySelector('img:not([src$=".svg"])')
+    if (!img) continue
+    box.removeAttribute('aria-hidden')
+    box.setAttribute('role','button')
+    box.setAttribute('aria-label','Увеличить изображение '+(i+1))
+    box.setAttribute('aria-expanded','false')
+    box.tabIndex = 0
+    listen(box,'pointerenter',e=>{
+      if (e.pointerType==='mouse' && !current?.pinned) show(box,img,false)
+    })
+    listen(box,'pointerleave',()=>{ if (current?.box===box && !current.pinned) hide() })
+    listen(box,'blur',()=>{ if (current?.box===box) hide() })
+    listen(box,'click',e=>{
+      if (e.pointerType==='mouse' && e.detail) return
+      if (current?.box===box) hide()
+      else show(box,img,true)
+    })
+    listen(box,'keydown',e=>{
+      if (e.key===' ' || e.key==='Enter') {
+        e.preventDefault()
+        box.click()
+      }
+    })
+  }
+  return events
 }

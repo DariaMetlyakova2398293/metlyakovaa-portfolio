@@ -1,16 +1,13 @@
+import './orbs.js'
 const hero=document.querySelector('#hero')
 const positions=[[134.5,298.5],[408.5,110.5],[744.5,332.5],[830.5,75.5],[1101.5,407.5],[1084.5,389.5],[761.5,314.5],[117.5,324.5],[408.5,585.5],[424.5,603.5],[426.5,127.5],[152.5,577.5]]
-for(const [x,y] of positions){
+for(const [index,[x,y]] of positions.entries()){
  const dot=document.createElement('i')
  dot.style.left=(x-17.5)/12+'%'
  dot.style.top=(y-17.5)/7+'%'
- dot.style.backgroundImage='url(./src/assets/'+(x===152.5?'b0208ef4e22651e7':'fd1f8a2b1a63f31a')+'.svg)'
- if(x!==152.5){
- dot.style.backgroundSize='84.916667cqw 46.916667cqw'
- dot.style.backgroundPosition=(117.5-x)/12+'cqw '+(75.5-y)/12+'cqw'
- }
- dot.style.clipPath='circle(50%)'
- dot.onpointerdown=()=>{dot.classList.add('play');setTimeout(()=>dot.classList.remove('play'),420)}
+ const pink=[1,2,3,5,7,8,9].includes(index)
+ dot.style.backgroundImage='url(./src/fig/'+(pink?'169-2953':'169-2952')+'.svg)'
+ dot.style.backgroundSize='contain'
  hero.querySelector('.dots').append(dot)
 }
 import {mobileHero} from './mobile.js'
@@ -57,7 +54,14 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 }
 }
 import {loadIntro} from './loader.js'
-loadIntro().finally(writeName)
+hero.classList.add('loading')
+loadIntro().finally(()=>{
+ hero.classList.remove('loading')
+ writeName()
+})
 import {openCase,availableCases} from './cases.js'
-import {mountGallery} from './gallery.js'
+const experiment=new URLSearchParams(location.search).get('gallery')==='experimental'
+const {mountGallery}=await (experiment?import('./experimental.js'):import('./gallery.js'))
 mountGallery(openCase,availableCases)
+
+if(location.hash==='#gallery')document.getElementById('gallery').scrollIntoView()

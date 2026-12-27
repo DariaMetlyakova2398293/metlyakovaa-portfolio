@@ -1,12 +1,13 @@
 import {createServer} from 'node:http'
 import {resolve,extname,sep} from 'node:path'
 import {createReadStream, statSync} from 'node:fs'
+const port=Number(process.env.PORT||4173)
 const root=resolve(process.argv[2]||'.')
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.woff2':'font/woff2'}
 createServer((req,res)=>{
  try{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html'
- if(!/^(index\.html|src\/|media\/)/.test(name)) throw Error()
+ if(!/^(index\.html|src\/|preloader-digits\/|media\/)/.test(name)) throw Error()
  const file=resolve(root,name)
  if(!file.startsWith(root+sep)||!statSync(file).isFile()) throw Error()
  const size=statSync(file).size
@@ -18,4 +19,4 @@ createServer((req,res)=>{
  if(req.method==='HEAD')res.end()
  else createReadStream(file,{start,end}).pipe(res)
  }catch{res.writeHead(404).end()}
-}).listen(4173,'127.0.0.1',()=>console.log('http://127.0.0.1:4173'))
+}).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port))

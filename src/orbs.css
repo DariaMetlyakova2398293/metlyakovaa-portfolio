@@ -1,0 +1,9 @@
+:is(#hero .dots i,#hero .fig-ELLIPSE,.intro-stage .fig-ELLIPSE,#blog .sec-orb,#contacts .sec-orb) {
+  touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;
+  pointer-events:auto; border-radius:50%;
+}
+:is(#hero,.intro-stage,#blog,#contacts) [data-held] { cursor:grabbing!important }
+#hero .fig-ELLIPSE img,.intro-stage img {pointer-events:none}
+#hero .fig-ELLIPSE,#blog .sec-orb {z-index:2}
+#hero .mobile-art .fig-VECTOR {pointer-events:none}
+#hero .mobile-art .fig-FRAME {pointer-events:none}
