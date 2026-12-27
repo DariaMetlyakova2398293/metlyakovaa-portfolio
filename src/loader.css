@@ -1,0 +1,10 @@
+.intro-cover { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:#ece8e6; touch-action:none }
+.intro-stage { position:relative; width:min(100vw,171.428571dvh); aspect-ratio:1200/700; isolation:isolate }
+.intro-stage > span:first-child { pointer-events:none }
+.intro-stage > span:first-child img { scale:var(--cover-scale,1) }
+.intro-count { position:absolute; overflow:visible; pointer-events:none }
+.intro-cover .fig-ELLIPSE { cursor:grab; border-radius:50% }
+.intro-stage img { pointer-events:none; user-select:none }
+@media (max-width:639px) {
+  .intro-stage { width:min(100vw,64dvh); aspect-ratio:320/500 }
+}

@@ -1,0 +1,81 @@
+html.case-open, html.case-open body { overflow: hidden }
+.case-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #000;
+  width: min(92.166667vw, 165.9dvh);
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+.case-dialog::backdrop { backdrop-filter: blur(1.7vw); background: transparent }
+.case-panel { position: relative; aspect-ratio: 1106/600; margin: 0; padding: 0 }
+.case-dismiss {
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  position: absolute;
+  right: .407%;
+  top: -.08333%;
+  transform: translate(50%, -50%);
+  display: grid;
+  place-items: center;
+  width: max(44px, 3.16456%);
+  aspect-ratio: 1;
+}
+.case-dismiss:focus-visible, .case-panel:focus-visible { outline: 3px solid #ff619e }
+.case-icon { display: block; width: min(100%, max(35px, 2.91667vw)); height: auto }
+.case-box {
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  left: var(--x);
+  top: var(--y);
+}
+.case-box > :first-child {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.case-video { z-index: 1; background: black }
+.case-player { object-fit: contain }
+.case-hidden, .case-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+@media (max-width: 879px), (max-height: 480px) {
+  .case-dialog { width: min(580px, 100vw - 40px) }
+  .case-panel {
+    box-sizing: border-box;
+    background: #f9f9f9;
+    border: 1px solid;
+    padding: 20px 14px;
+    max-height: calc(100dvh - 60px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    aspect-ratio: auto;
+  }
+  .case-back { display:none }
+  .case-heading, .case-body, .case-media {
+    position: relative;
+    inset: auto;
+    width: min(100%, var(--natural));
+    height: auto;
+    aspect-ratio: var(--ratio);
+    margin: 0 auto 12px;
+  }
+  .case-heading { margin-left: 0 }
+  .case-body { margin: 18px 0 }
+}

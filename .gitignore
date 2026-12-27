@@ -1,0 +1,7 @@
+dist/
+scratchpad/
+.DS_Store
+node_modules/
+*.fig
+
+*.fig

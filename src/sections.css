@@ -1,0 +1,35 @@
+.sec-art { position:relative; overflow:hidden; isolation:isolate; width:100%; }
+.sec-copy { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.sec-item, .sec-art > a { position:absolute; box-sizing:border-box; }
+.sec-art > a:focus-visible { outline:3px solid #fff; outline-offset:2px }
+.sec-art > svg, .sec-item img { display:block; width:100%; height:100%; max-width:none; }
+.sec-item img { pointer-events:none; }
+.sec-item img[src$=".png"] { object-fit:cover; }
+.sec-lighten { mix-blend-mode:lighten }
+.sec-people { mix-blend-mode:color-burn }
+.sec-faint { opacity:.6 }
+.sec-portrait,.sec-trim { overflow:hidden }
+.sec-portrait { border:1px solid black }
+.sec-portrait img[src] { width:103.58%; height:129.45%; object-fit:fill }
+.sec-trim img[src] { width:101.25%; margin-left:-1.06%; object-fit:fill }
+.sec-crop-top img { position:relative; top:.17%; height:99.71% }
+.sec-crop-base img { height:99.88% }
+.sec-pink { background:#ff609f }
+.sec-blue { background:#281ce3 }
+.sec-orb { transform-box:fill-box; transform-origin:center; pointer-events:all }
+@media (prefers-reduced-motion:no-preference) {
+  .sec-drop { translate:0 var(--drop,0px) }
+  .sec-photo,.sec-digit,.sec-people { animation:sec-depth 6s ease-in-out var(--phase) infinite paused }
+  .sec-people { animation-name:sec-step; animation-duration:5s }
+  .sec-running .sec-item { animation-play-state:running }
+}
+@keyframes sec-depth {
+  0%,100% { transform:perspective(650px) rotateY(-12deg) translateY(-4%) scale(.97) }
+  50% { transform:perspective(650px) rotateY(12deg) translateY(4%) scale(1.03) }
+}
+@keyframes sec-step {
+  0%,100% { transform:translate(-1%,1%) rotate(-1deg) }
+  50% { transform:translate(1%,-1%) rotate(1deg) }
+}
+/* The original .fig stores the noise effect at 25% opacity, absent from the SVG export. */
+#contacts.sec-art > svg > use:first-child { opacity:.25 }

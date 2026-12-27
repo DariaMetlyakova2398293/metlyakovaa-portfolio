@@ -1,0 +1,42 @@
+#gallery:empty { display: none; }
+#gallery:has([data-gallery-field]) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+}
+#gallery [data-gallery-field] {
+  position: relative;
+  transform-origin: center;
+}
+#gallery button[data-case] {
+  position: absolute;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+#gallery button[data-case] img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+#gallery button[data-case]:focus-visible {
+  z-index: 100;
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+#gallery.gallery-dragging,
+#gallery.gallery-dragging button[data-case] { cursor: grabbing; }
+#gallery [data-gallery-field] { width:100%;height:100%; }
+#gallery [data-node="174:5991"] {
+  left:0!important;top:0!important;width:100%!important;height:100%!important;
+}
+#gallery button[data-case] { overflow:visible; color:black; appearance:none; }
+#gallery button[data-case] > span { pointer-events:none; }
+#gallery button[data-case]:hover { z-index:99; }
+@media (prefers-reduced-motion:no-preference) {
+  #gallery button[data-case] {transition:scale .35s ease;}
+  #gallery:not(.gallery-dragging) button[data-case]:is(:focus-visible,:hover) { scale:1.12; }
+}
