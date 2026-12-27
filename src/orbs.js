@@ -3,6 +3,35 @@ const selector = '.intro-stage .fig-ELLIPSE, #hero .dots i, #hero .fig-ELLIPSE, 
 const active = new Map()
 const clamp = (x,end) => Math.max(0, Math.min(x,end))
 let order = 10
+// Use the visible part of the layout viewport, including the browser's
+// pan offset during zoom. Keep the outside edge of the stroke inside it.
+export function phoneLimits(area) {
+  const box=area.getBoundingClientRect()
+  const viewport=window.visualViewport
+  const x=viewport?.offsetLeft || 0, y=viewport?.offsetTop || 0
+  const style=getComputedStyle(area)
+  const inset=side=>(parseFloat(style.getPropertyValue('--safe-'+side)) || 0)+1.5
+  return {
+    left:Math.max(box.left,x)+inset('left'),
+    top:Math.max(box.top,y)+inset('top'),
+    right:Math.min(box.right,x+(viewport?.width || innerWidth))-inset('right'),
+    bottom:Math.min(box.bottom,y+(viewport?.height || innerHeight))-inset('bottom')
+  }
+}
+
+export function fitPhoneOrb(orb,frame,limits,box,x=box.left,y=box.top) {
+  const r=Math.max(box.width,box.height)/2
+  const cx=Math.max(limits.left+r,Math.min(x+r,limits.right-r))
+  const cy=Math.max(limits.top+r,Math.min(y+r,limits.bottom-r))
+  if (Math.abs(cx-r-box.left)>.01 || Math.abs(cy-r-box.top)>.01) {
+    // Drop the initial pair offset when switching to absolute pointer coordinates.
+    orb.dataset.placed=''
+    orb.style.left=100*(cx-r-frame.left)/frame.width+'%'
+    orb.style.top=100*(cy-r-frame.top)/frame.height+'%'
+  }
+  return [cx,cy]
+}
+
 document.addEventListener('pointerdown', e => {
   const orb = e.target.closest(selector)
   if (!orb || e.button !== 0 || orb.hasAttribute('data-held')) return
@@ -23,6 +52,11 @@ document.addEventListener('pointermove', e => {
   const {orb,area,svg,dx,dy} = drag
   const bounds = area.getBoundingClientRect()
   const box = orb.getBoundingClientRect()
+  if (area.classList.contains('intro-cover') && orb.dataset.node?.startsWith('208:')) {
+    const [cx,cy]=fitPhoneOrb(orb,orb.offsetParent.getBoundingClientRect(),phoneLimits(area),box,e.clientX-dx,e.clientY-dy)
+    splash(drag,cx-bounds.left,cy-bounds.top,box.width/2)
+    return
+  }
   const margin = area.classList.contains("intro-cover") ? 1 : 0
   const x = margin+clamp(e.clientX-dx-bounds.left-margin,bounds.width-box.width-2*margin)
   const y = margin+clamp(e.clientY-dy-bounds.top-margin,bounds.height-box.height-2*margin)

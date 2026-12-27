@@ -110,7 +110,7 @@ loadIntro().finally(()=>{
 })
 import {openCase,availableCases} from './cases.js'
 const version=new URLSearchParams(location.search).get('gallery')
-const {mountGallery}=await (version==='experimental'?import('./experimental.js'):version==='classic'?import('./gallery.js'):import('./infinite.js'))
+const {mountGallery}=await (version==='experimental'?import('./experimental.js'):version==='classic'?import('./gallery.js'):version==='infinite'?import('./infinite.js'):import('./flight.js'))
 mountGallery(openCase,availableCases)
 
 if(location.hash==='#gallery')document.getElementById('gallery').scrollIntoView()

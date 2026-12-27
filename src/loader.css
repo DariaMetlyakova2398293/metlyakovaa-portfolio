@@ -29,3 +29,30 @@ html:has(.intro-cover){background:#ece8e6}
 @media(max-width:639px){
  .intro-stage > span:first-child img{min-width:100vw;min-height:100dvh}
 }
+
+/* The phone artwork is 320 × 500. Its 22 px circles originally overlapped
+   in five pairs. Separate each pair along its own axis, keeping its midpoint.
+   Percentages here are relative to the circle, not to the stage. */
+.intro-stage [data-node^="208:"].fig-ELLIPSE svg {
+  height:calc(100% + 2 * var(--pad));
+  aspect-ratio:1;
+}
+.intro-stage [data-node="208:315"] { --start-x:-12%; --start-y:-12% }
+.intro-stage [data-node="208:319"] { --start-x:12%; --start-y:12% }
+.intro-stage [data-node="208:336"],
+.intro-stage [data-node="208:338"] { --start-x:-13%; --start-y:16% }
+.intro-stage [data-node="208:346"],
+.intro-stage [data-node="208:337"] { --start-x:13%; --start-y:-16% }
+.intro-stage [data-node="208:339"] { --start-x:12%; --start-y:-12% }
+.intro-stage [data-node="208:340"] { --start-x:-12%; --start-y:12% }
+.intro-stage [data-node="208:342"] { --start-x:-13%; --start-y:18% }
+.intro-stage [data-node="208:344"] { --start-x:13%; --start-y:-18% }
+.intro-stage [data-node^="208:"].fig-ELLIPSE:not([data-placed]) {
+  translate:var(--start-x,0%) var(--start-y,0%);
+}
+.intro-cover {
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}

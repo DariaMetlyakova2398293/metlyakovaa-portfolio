@@ -50,7 +50,7 @@ export function openCase(index, trigger) {
     const small = { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + a.width/b.width + ',' + a.height/b.height + ')', opacity: .4 }
     const full = { transform: 'none', opacity: 1 }
     animation = dialog.animate(back ? [full, small] : [small, full], {
-      duration: back ? 205 : 480, easing: 'cubic-bezier(.22,.75,.22,1)', fill: back ? 'both' : 'backwards'
+      duration: back ? 165 : 480, easing: 'cubic-bezier(.22,.75,.22,1)', fill: back ? 'both' : 'backwards'
     })
     return animation.finished.catch(() => {})
   }
@@ -71,11 +71,18 @@ export function openCase(index, trigger) {
     }
     previews.abort()
     player?.pause()
-    await move(true)
+    const exit = move(true)
+    if (exit) await exit
     dialog.close()
+    // Native close events are queued. Unlock the gallery on the final frame.
+    finish()
+
   }
   dialog.oncancel = close.onclick = dismiss
-  dialog.onclose = () => {
+  dialog.onclose = finish
+  function finish() {
+    if (!dialog.isConnected) return
+    dialog.onclose = null
     player?.pause()
     previews.abort()
     dialog.remove()

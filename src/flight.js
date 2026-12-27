@@ -1,0 +1,109 @@
+import {desktop,mobile} from './gallery-assets/frames.js'
+
+// Lateral position and elevation at the plane of the camera's focus.
+// Each successive print sits one depth interval behind its predecessor.
+const route=[
+ [14,-.24,-.125],[0,.24,.135],[1,-.215,.17],[11,.265,-.15],
+ [5,-.26,-.09],[2,.20,.14],[9,-.215,.155],[3,.25,-.13],
+ [6,-.26,-.135],[12,.225,.16],[4,-.23,.135],[10,.27,-.11],
+ [7,-.27,-.085],[13,.205,.135],[8,-.195,.145]
+]
+const clamp=x=>Math.max(0,Math.min(1,x))
+const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+export function mountGallery(openCase,available){
+ const root=document.querySelector('#gallery')
+ root.classList.add('flight')
+ root.setAttribute('aria-label','Кейсы')
+ const phone=matchMedia('(max-width:639px)')
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)')
+ let cards=[],locked=false,frame=0,step=0,position=0,stage,remake=false
+ function setup(){
+   if(locked){remake=true;return}
+   root.classList.toggle('rest',quiet.matches)
+   stage=document.createElement('div')
+   stage.className='flight-stage'
+   stage.innerHTML=phone.matches?mobile:desktop
+   const title=document.createElement('div')
+   title.className='flight-title'
+   title.append(...stage.querySelectorAll('[data-node="169:2780"],[data-node="169:2782"],[data-node="208:334"],[data-node="210:1190"]'))
+   stage.append(title)
+   const field=stage.querySelector('[data-gallery-field]')
+   const buttons=route.map(([id])=>field.querySelector('[data-case="'+id+'"]'))
+   field.replaceChildren(...buttons)
+   cards=buttons.map((button,i)=>{
+     const [id,x,y]=route[i]
+     button.disabled=!available.includes(id)
+     button.setAttribute('aria-haspopup','dialog')
+     button.querySelectorAll('img').forEach(img=>img.loading='lazy')
+     button.addEventListener('focus',()=>{
+       if(locked||quiet.matches||!button.matches(':focus-visible'))return
+       const rect=button.getBoundingClientRect()
+       if(!button.hasAttribute('data-near')||rect.top<0||rect.bottom>innerHeight){
+         window.scrollBy({top:root.getBoundingClientRect().top+i*step,behavior:'instant'})
+         draw()
+       }
+     })
+     button.addEventListener('click',()=>{
+       if(locked)return
+       locked=true
+       const unlock=()=>{
+         locked=false
+         if(remake){remake=false;setup()}else measure()
+       }
+       button.addEventListener('caseclosed',unlock,{once:true})
+       if(openCase(id,button)===false)unlock()
+     })
+     return {button,x,y}
+   })
+   root.replaceChildren(stage)
+   measure()
+ }
+ function measure(){
+   if(locked)return
+   if(quiet.matches){root.style.height='';return}
+   const w=stage.clientWidth,h=stage.clientHeight
+   step=Math.round(Math.max(260,h*(phone.matches?.48:.42)))
+   root.style.height=h+step*(cards.length-1)+'px'
+   const width=Math.min(w*(phone.matches?.435:.236),h*.326)
+   for(const {button} of cards){
+     button.style.width=width+'px'
+     button.style.height=width*253/204+'px'
+   }
+   draw()
+ }
+ function draw(){
+   frame=0
+   if(locked||quiet.matches)return
+   const top=root.getBoundingClientRect().top
+   const w=stage.clientWidth,h=stage.clientHeight
+   position=Math.min(cards.length-1,Math.max(0,-top/step))
+   for(let i=0;i<cards.length;i++){
+     const {button,x,y}=cards[i]
+     const depth=i-position
+     if((depth>5.2||depth< -1.78)&&button.style.opacity==='0')continue
+     // Perspective division: w = 1 - z / 1000. Stop before the near plane.
+     const distance=Math.max(.24,1+depth*.425)
+     const alpha=smooth((5.2-depth)/2.3)*smooth((depth+1.78)/.65)
+     const lateral=phone.matches?Math.sign(x)*(.23+(Math.abs(x)-.235)*.55):x
+     const elevation=phone.matches?Math.sign(y)*(.18+(Math.abs(y)-.13)*.5):y
+     // Steer near works past the sides, leaving the title clear.
+     const pass=Math.sign(x)*(phone.matches?.28:.12)*smooth(-depth/1.55)
+     const settle=i===cards.length-1 ? smooth((position-i+1.6)/1.6) : 0
+     const drift=.022*Math.sin(position*1.6)
+     const px=(lateral+drift+pass)*(1-settle)
+     const py=(elevation+.018*Math.cos(position*1.3))*(1-settle)
+     button.style.transform='translate3d(calc(-50% + '+w*px+'px),calc(-50% + '+h*py+'px),'+1000*(1-distance)+'px)'
+     button.style.opacity=alpha
+     button.style.pointerEvents=alpha>.5?'auto':'none'
+     button.style.zIndex=cards.length-i
+     button.toggleAttribute('data-near',Math.abs(depth)<.55)
+
+   }
+ }
+ function schedule(){if(!frame&&!locked&&!quiet.matches)frame=requestAnimationFrame(draw)}
+ phone.addEventListener('change',setup)
+ quiet.addEventListener('change',setup)
+ window.addEventListener('resize',measure)
+ window.addEventListener('scroll',schedule,{passive:true})
+ setup()
+}

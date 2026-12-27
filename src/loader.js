@@ -1,3 +1,4 @@
+import {phoneLimits,fitPhoneOrb} from './orbs.js'
 // Runtime
 export async function loadIntro() {
   const mobile = matchMedia('(max-width:639px)').matches
@@ -7,18 +8,30 @@ export async function loadIntro() {
   overlay.querySelector(mobile?'.wide':'.compact').remove()
   const stage = overlay.firstElementChild
   stage.classList.remove('wide','compact')
-  const keepInside = new ResizeObserver(()=>{
+  function constrain() {
     const bounds=overlay.getBoundingClientRect()
     const frame=stage.getBoundingClientRect()
     if(!frame.width||!frame.height)return
+    const limits = mobile && phoneLimits(overlay)
     for(const orb of stage.querySelectorAll('.fig-ELLIPSE')){
       const box=orb.getBoundingClientRect()
+      if (mobile) {
+        fitPhoneOrb(orb,frame,limits,box)
+        continue
+      }
       const x=Math.max(1,Math.min(box.left,bounds.width-box.width-1))
       const y=Math.max(1,Math.min(box.top,bounds.height-box.height-1))
       if(x!==box.left)orb.style.left=100*(x-frame.left)/frame.width+'%'
       if(y!==box.top)orb.style.top=100*(y-frame.top)/frame.height+'%'
     }
-  })
+  }
+  const viewport = mobile && window.visualViewport
+  if (viewport) {
+    viewport.addEventListener('resize',constrain)
+    viewport.addEventListener('scroll',constrain)
+  }
+  if(mobile) constrain()
+  const keepInside = new ResizeObserver(constrain)
   keepInside.observe(overlay)
   keepInside.observe(stage)
   const digits=overlay.querySelector('.intro-count')
@@ -76,6 +89,10 @@ export async function loadIntro() {
     clearInterval(tick)
     clearTimeout(timer)
     keepInside.disconnect()
+    if (viewport) {
+      viewport.removeEventListener('resize',constrain)
+      viewport.removeEventListener('scroll',constrain)
+    }
     overlay.remove()
     if(main) main.inert=false
   }
