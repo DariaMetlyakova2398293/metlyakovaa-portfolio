@@ -32,6 +32,27 @@ export function mountGallery(openCase, availableCases) {
   section.style.aspectRatio = compact.matches ? '320 / 543' : '1200 / 1173'
   section.innerHTML = compact.matches ? mobile : desktop
   const field = section.querySelector('[data-gallery-field]')
+  const rail=document.createElement('div')
+  rail.className='gallery-exit'
+  const onward=document.createElement('a')
+  onward.href='#contacts'
+  onward.textContent='Дальше ↓'
+  rail.append(onward)
+  section.append(rail)
+  listen(onward,'click',e=>{
+    const contacts=document.getElementById('contacts')
+    if(!contacts)return
+    e.preventDefault()
+    contacts.tabIndex=-1
+    contacts.focus({preventScroll:true})
+    contacts.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'})
+  })
+  // Native page scroll remains available in the margins and on the link.
+  listen(document,'pointerdown',()=>section.classList.remove('gallery-keyboard'),{capture:true})
+  listen(document,'keydown',e=>{
+    if(e.key==='Tab'||e.key.startsWith('Arrow')||e.key==='Enter'||e.key===' ')
+      section.classList.add('gallery-keyboard')
+  },{capture:true})
   field.tabIndex = 0
   field.setAttribute('role','group')
   field.setAttribute('aria-label','Галерея. Стрелки перемещают поле, плюс и минус меняют масштаб, ноль возвращает общий план. Tab выбирает кейс.')
@@ -103,11 +124,11 @@ export function mountGallery(openCase, availableCases) {
     const z=clamp(target.z*amount,.7,1.65)
     pan(x+(target.x-x)*z/target.z,y+(target.y-y)*z/target.z,z)
   }
-  function fly(to, done){
+  function fly(to, done, duration=580){
     stop()
     const from={...camera}, start=performance.now()
     function step(now){
-      const t=reduced.matches ? 1 : clamp((now-start)/580,0,1)
+      const t=reduced.matches ? 1 : clamp((now-start)/duration,0,1)
       const f=t*t*(3-2*t)
       for(const key of ['x','y','z'])camera[key]=from[key]+(to[key]-from[key])*f
       draw()
@@ -133,7 +154,7 @@ export function mountGallery(openCase, availableCases) {
           delete item.card.dataset.chosen
           active=null
           if(compact.matches!==section.classList.contains('compact-gallery')) remount()
-        })
+        },75)
       }
       item.card.addEventListener('caseclosed',close)
       if(openCase(item.index,item.card)===false)close()
@@ -192,15 +213,15 @@ export function mountGallery(openCase, availableCases) {
     else zoom(2,p.x,p.y)
   })
   listen(field,'wheel',e=>{
+    e.preventDefault()
     if(active)return
-    const unit=e.deltaMode===1?16:1
+    const unit=e.deltaMode===1?16:e.deltaMode===2?h:1
     if(e.ctrlKey||e.metaKey||e.altKey){
-      e.preventDefault()
       const p=local(e)
       zoom(Math.exp(-e.deltaY*unit*.009),p.x,p.y)
-    }else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){
-      e.preventDefault()
-      pan(target.x-(e.deltaX||e.deltaY)*unit,target.y-(e.shiftKey?0:e.deltaY)*unit)
+    }else{
+      const horizontal=e.shiftKey && !e.deltaX
+      pan(target.x-(horizontal?e.deltaY:e.deltaX)*unit,target.y-(horizontal?0:e.deltaY)*unit)
     }
   },{passive:false})
   listen(field,'keydown',e=>{
@@ -228,7 +249,7 @@ export function mountGallery(openCase, availableCases) {
     cancelAnimationFrame(flight)
     events.abort()
     resize.disconnect()
-    section.classList.remove('infinite','compact-gallery','gallery-dragging')
+    section.classList.remove('infinite','compact-gallery','gallery-dragging','gallery-keyboard')
   }
   function remount(){
     if(active)return

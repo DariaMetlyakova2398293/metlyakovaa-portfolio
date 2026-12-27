@@ -13,7 +13,10 @@ html:has(.intro-cover){background:#ece8e6}
 .intro-stage.compact{display:none}
 .intro-stage > span:first-child > span{overflow:visible!important}
 .intro-stage .fig-ELLIPSE{height:auto!important;aspect-ratio:1;overflow:visible;transform-origin:center!important}
-.intro-stage .fig-ELLIPSE img{display:block;max-width:none;object-fit:contain}
+.intro-stage .fig-ELLIPSE svg{
+ position:absolute;display:block;pointer-events:none;overflow:visible;
+ inset:calc(-1 * var(--pad));width:calc(100% + 2 * var(--pad));height:auto
+}
 @media(max-width:639px){
  .intro-stage.wide{display:none}
  .intro-stage.compact{display:block}

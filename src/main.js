@@ -21,39 +21,79 @@ function mobile(){
 }
 mobile()
 narrow.addEventListener('change',mobile)
-async function writeName(){
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
- const path=hero.querySelector('path'),length=path.getTotalLength()
+// SVG restarts dash patterns at every moveto. Give each stroke its own
+// length and animate only the visible layout, in handwriting order.
+function strokes(svg,commands){
+ const template=svg.querySelector('path')
+ const lines=commands.map(d=>{
+   const line=template.cloneNode(false)
+   line.setAttribute('d',d)
+   template.before(line)
+   const length=line.getTotalLength()
+   line.style.strokeDasharray=length+' '+(length+40)
+   return {line,length}
+ })
+ template.remove()
+ return lines
+}
+function writeName(){
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)')
+ if(quiet.matches)return
+ const desktop=hero.querySelector('h1 svg')
+ const commands=desktop.querySelector('path').getAttribute('d').trim().split(/\s+(?=M)/)
+ const split=commands.findIndex(d=>d.startsWith('M455'))
+ const art=hero.querySelector('.mobile-art')
+ const lines=[]
  hero.classList.add('writing')
- const mobileArt=hero.querySelector('.mobile-art')
- if(mobileArt){
-  for(const [id,offset,scale,delay,duration] of [['208:396',0,.34554,0,1050],['208:401',451,.34554,1050,1650]]){
-   const el=mobileArt.querySelector('[data-node="'+id+'"]')
-   const svg=hero.querySelector('svg').cloneNode(true)
-   const mask=svg.querySelector('mask'),key='ink'+id.split(':')[1]
-   mask.id=key
-   const image=svg.querySelector('image')
-   image.setAttribute('href',el.firstChild.getAttribute('src'))
-   image.setAttribute('x',offset)
-   image.setAttribute('width',id==='208:396'?433:749)
-   image.setAttribute('height',id==='208:396'?437:378)
-   svg.setAttribute('viewBox',offset+' 0 '+image.getAttribute('width')+' '+image.getAttribute('height'))
-   svg.setAttribute('preserveAspectRatio','none')
-   svg.style.height='100%'
-   image.style.mask='url(#'+key+')'
-   const line=svg.querySelector('path')
-   line.setAttribute('d',line.getAttribute('d').split('M455')[id==='208:396'?0:1].replace(/^ /,'M455 '))
-   const len=line.getTotalLength()
-   line.style.strokeDasharray=len
-   el.replaceChildren(svg)
-   line.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{delay,duration,fill:'backwards'}).finished.then(()=>image.style.mask='none')
-  }
-  for(const e of mobileArt.querySelectorAll('.fig-FRAME'))e.animate([{opacity:0},{opacity:1}],{delay:2700,duration:350,fill:'backwards'})
- }
- path.style.strokeDasharray=length
- path.animate([{strokeDashoffset:length},{strokeDashoffset:0}],{duration:2700,easing:'ease-in-out'}).finished.finally(()=>{
+ if(art){
+   for(const [id,x,width,height,part] of [
+     ['208:396',0,433,437,commands.slice(0,split)],
+     ['208:401',451,749,378,commands.slice(split)]
+   ]){
+     const layer=art.querySelector('[data-node="'+id+'"]')
+     const svg=desktop.cloneNode(true)
+     const key='ink'+id.split(':')[1]
+     svg.querySelector('mask').id=key
+     const image=svg.querySelector('image')
+     image.setAttribute('href',layer.firstChild.getAttribute('src'))
+     // The surname vector starts 33 design pixels below the desktop origin.
+     const y=x===0?0:33
+     image.setAttribute('x',x)
+     image.setAttribute('y',y)
+     image.setAttribute('width',width)
+     image.setAttribute('height',height)
+     svg.setAttribute('viewBox',[x,y,width,height].join(' '))
+     svg.setAttribute('preserveAspectRatio','none')
+     svg.style.height='100%'
+     image.setAttribute('mask','url(#'+key+')')
+     layer.replaceChildren(svg)
+     lines.push(...strokes(svg,part))
+   }
+ }else lines.push(...strokes(desktop,commands))
+ const msPerUnit=2700/lines.reduce((sum,s)=>sum+s.length,0)
+ let delay=0
+ const animations=lines.map(({line,length})=>{
+   const duration=length*msPerUnit
+   const animation=line.animate([
+     {strokeDashoffset:length+18,opacity:0},
+     {strokeDashoffset:length,opacity:1,offset:.025},
+     {strokeDashoffset:0,opacity:1}
+   ],{duration,delay,fill:'both'})
+   delay+=duration
+   return animation
+ })
+ const finish=()=>animations.forEach(animation=>animation.finish())
+ narrow.addEventListener('change',finish)
+ quiet.addEventListener('change',finish)
+ animations.at(-1).finished.then(()=>{
+   narrow.removeEventListener('change',finish)
+   quiet.removeEventListener('change',finish)
+   art?.querySelectorAll('image').forEach(image=>image.removeAttribute('mask'))
    hero.classList.remove('writing')
-   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+   animations.forEach(a=>a.cancel())
+   if(quiet.matches)return
+   const frames=hero.querySelectorAll(narrow.matches?'.mobile-art .fig-FRAME':'.copy')
+   frames.forEach(el=>el.animate([{opacity:0},{opacity:1}],{duration:350,easing:'ease'}))
    const balls=[...hero.querySelectorAll(narrow.matches?'.mobile-art .fig-ELLIPSE':'.dots i')]
    balls.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
    balls.forEach((ball,i)=>ball.animate([
@@ -61,7 +101,6 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
      {scale:'.96',opacity:1,offset:.83},{scale:'1',opacity:1}
    ],{duration:445,delay:i*24,easing:'ease-out',fill:'backwards'}))
  })
-}
 }
 import {loadIntro} from './loader.js'
 hero.classList.add('loading')

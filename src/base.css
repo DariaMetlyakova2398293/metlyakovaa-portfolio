@@ -10,9 +10,8 @@ body{margin:0}
 #hero .dots{position:absolute;inset:0;pointer-events:none}
 #hero .dots i{position:absolute;width:2.91667%;aspect-ratio:1;pointer-events:auto;background-repeat:no-repeat;transition:transform .32s ease-out}
 @media(prefers-reduced-motion:no-preference){
-#hero.writing image{mask:url(#ink)}
-#hero.writing .copy{opacity:0}
-#hero .copy{transition:opacity .35s}
+#hero.writing h1 image{mask:url(#ink)}
+#hero.writing :is(.copy,.mobile-art .fig-FRAME){visibility:hidden}
 }
 #hero .mobile-art{display:none}
 @media(max-width:639px){

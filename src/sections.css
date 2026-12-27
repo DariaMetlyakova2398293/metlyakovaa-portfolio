@@ -38,7 +38,7 @@
   :where(.sec-art:not(.sec-settled)) .sec-digit { transform-origin:30% 50%; transform:perspective(750px) rotateY(-88deg); opacity:0 }
   .sec-turn .sec-digit {
     transform:none; opacity:1;
-    animation:sec-unfold .56s cubic-bezier(.22,.62,.32,1) calc(var(--step) * .59s) backwards paused;
+    animation:sec-unfold .35s cubic-bezier(.22,.62,.32,1) calc(var(--step) * .37s) backwards paused;
   }
   .sec-turn.sec-running .sec-digit { animation-play-state:running }
   .sec-art > a > svg { transition:transform .19s ease-out,filter .19s ease-out }
@@ -77,3 +77,6 @@
 @media (prefers-reduced-motion:reduce) {
   .sec-blog-heading svg { display:none }
 }
+
+#contacts .sec-await { opacity:0; pointer-events:none }
+#contacts .sec-await .sec-orb { pointer-events:none }

@@ -7,6 +7,20 @@ export async function loadIntro() {
   overlay.querySelector(mobile?'.wide':'.compact').remove()
   const stage = overlay.firstElementChild
   stage.classList.remove('wide','compact')
+  const keepInside = new ResizeObserver(()=>{
+    const bounds=overlay.getBoundingClientRect()
+    const frame=stage.getBoundingClientRect()
+    if(!frame.width||!frame.height)return
+    for(const orb of stage.querySelectorAll('.fig-ELLIPSE')){
+      const box=orb.getBoundingClientRect()
+      const x=Math.max(1,Math.min(box.left,bounds.width-box.width-1))
+      const y=Math.max(1,Math.min(box.top,bounds.height-box.height-1))
+      if(x!==box.left)orb.style.left=100*(x-frame.left)/frame.width+'%'
+      if(y!==box.top)orb.style.top=100*(y-frame.top)/frame.height+'%'
+    }
+  })
+  keepInside.observe(overlay)
+  keepInside.observe(stage)
   const digits=overlay.querySelector('.intro-count')
   digits.replaceChildren()
   const shapes = [[35,210],[19,204],[27,207],[27,210],[29,204],[28,207],[28,208],[25,206],[29,210],[28,208],[40,207]]
@@ -61,6 +75,7 @@ export async function loadIntro() {
   } finally {
     clearInterval(tick)
     clearTimeout(timer)
+    keepInside.disconnect()
     overlay.remove()
     if(main) main.inert=false
   }

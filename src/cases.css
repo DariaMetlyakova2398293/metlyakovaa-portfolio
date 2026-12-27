@@ -30,7 +30,7 @@ html.case-open, html.case-open body { overflow: hidden }
   width: max(44px, 3.16456%);
   aspect-ratio: 1;
 }
-.case-keyboard :is(.case-dismiss,.case-panel,.case-media):focus-visible { outline: 3px solid #ff619e }
+.case-keyboard :is(.case-dismiss,.case-panel,.case-media):focus-visible { outline: 2px solid #111; outline-offset: 2px; box-shadow: 0 0 0 2px white }
 .case-icon { display: block; width: min(100%, max(35px, 2.91667vw)); height: auto }
 .case-box {
   position: absolute;
@@ -86,8 +86,7 @@ html.case-open, html.case-open body { overflow: hidden }
   position: absolute;
   z-index: 3;
   max-width: none;
-  object-fit: contain;
-  box-shadow: 0 0 0 1px black;
+  overflow: hidden;
   cursor: zoom-out;
 }
 .case-player { cursor: pointer }
@@ -133,3 +132,11 @@ html.case-open, html.case-open body { overflow: hidden }
   border-radius:50%;
 }
 .case-sound.muted::after { top:9px; height:22px; left:15px; border-radius:0; transform:rotate(-45deg) }
+
+.case-preview > * { pointer-events:none }
+.case-closing { pointer-events:none }
+.case-dialog.case-closing :focus,
+#gallery button[data-case].case-pointer-return:focus {
+  outline:none !important;
+  box-shadow:none !important;
+}

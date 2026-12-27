@@ -7,9 +7,9 @@
   inset: 24% 0 0;
   height: auto;
   overflow: clip;
-  touch-action: pan-y;
+  touch-action: none;
   outline-offset: -4px;
-  outline-color: #ff63a3;
+  outline-color: white;
 }
 #gallery.infinite button[data-case] {
   touch-action: none;
@@ -20,7 +20,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 #gallery.infinite button[data-case]:focus-visible {
-  outline: 3px solid #ff63a3;
+  outline: 3px solid #281ce3; box-shadow:0 0 0 6px white;
 }
 #gallery.infinite button[data-case]:is(:focus-visible,:hover) {
   z-index: 20 !important;
@@ -29,14 +29,43 @@
 #gallery.infinite button[data-case][data-chosen] { z-index: 30 !important; }
 #gallery.infinite.gallery-dragging button[data-case] { cursor: grabbing }
 #gallery.infinite > :not([data-gallery-field]) { pointer-events:none; }
-/* A narrow scroll lane remains usable even at the closest zoom. */
-@media (pointer:coarse) {
-  #gallery.infinite [data-gallery-field]::after {
-    content:"";
-    position:absolute;
-    inset:0 0 0 auto;
-    width:6%;
-    z-index:40;
-    touch-action:pan-y;
-  }
+
+#gallery.infinite:not(.gallery-keyboard) :is(button[data-case],[data-gallery-field]):focus {
+  outline:none;
+  box-shadow:none;
 }
+/* Keep a slim native-scroll margin at each edge, including in landscape. */
+#gallery.infinite [data-gallery-field] {
+  left:clamp(12px, 3vw, 52px);
+  right:clamp(12px, 3vw, 52px);
+  width:auto;
+}
+#gallery.infinite .gallery-exit {
+  position:absolute;
+  inset:24% 0 0;
+  z-index:50;
+  pointer-events:none;
+}
+#gallery.infinite .gallery-exit a {
+  position:sticky;
+  top:calc(100vh - 62px);
+  top:calc(100dvh - 62px - env(safe-area-inset-bottom));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:max-content;
+  min-height:44px;
+  padding:0 15px;
+  margin-left:auto;
+  margin-right:clamp(10px,2.4vw,36px);
+  border-radius:24px;
+  font:500 clamp(16px,1.5vw,22px)/1 Arial,sans-serif;
+  letter-spacing:-.04em;
+  color:#281ce3;
+  background:white;
+  text-decoration:none;
+  pointer-events:auto;
+  touch-action:pan-y;
+}
+#gallery.infinite .gallery-exit a:is(:hover,:active) { background:#ff63a3; color:black; }
+#gallery.infinite .gallery-exit a:focus-visible {outline:3px solid black;outline-offset:-4px}

@@ -23,8 +23,9 @@ document.addEventListener('pointermove', e => {
   const {orb,area,svg,dx,dy} = drag
   const bounds = area.getBoundingClientRect()
   const box = orb.getBoundingClientRect()
-  const x = clamp(e.clientX-dx-bounds.left,bounds.width-box.width)
-  const y = clamp(e.clientY-dy-bounds.top,bounds.height-box.height)
+  const margin = area.classList.contains("intro-cover") ? 1 : 0
+  const x = margin+clamp(e.clientX-dx-bounds.left-margin,bounds.width-box.width-2*margin)
+  const y = margin+clamp(e.clientY-dy-bounds.top-margin,bounds.height-box.height-2*margin)
   splash(drag,x+box.width/2,y+box.height/2,box.width/2)
   if (svg) {
     const scale = svg.getScreenCTM()
@@ -48,6 +49,7 @@ for (const name of ['pointerup','pointercancel','lostpointercapture']) document.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const blue = new Set('169:2952 169:2964 169:2954 169:2959 174:6078 174:6079 174:6080 208:319 208:337 208:342 208:344 208:347 208:345 208:403 208:404 208:440 208:411 208:409 208:439'.split(' '))
 function ink(orb){
+  if(orb.closest('#blog'))return /1ada95|eb0ae7|fd38e3/.test(orb.querySelector('img').src)?'#ff609f':'white'
   if(orb.dataset.ink)return orb.dataset.ink
   if(orb.dataset.node)return blue.has(orb.dataset.node)?'#281ce3':'#ff609f'
   if(orb.ownerSVGElement)return /Ellipse (15_2|20|42)$/.test(decodeURIComponent(orb.href.baseVal))?'white':'#281ce3'

@@ -32,7 +32,7 @@ const frames = [
     ["169:2764", "01d390cf12475cab.png", 355.0, 268.0, 116.0, 48.0, 0.0, "sec-photo"],
     ["169:2765", "cad08e5a05524c23.png", 924.0, 139.0, 114.0, 49.0, 0.0, "sec-trim sec-photo"],
     ["169:2766", "eca6bb1a5f434c17.png", 760.0, 265.0, 115.0, 49.0, 0.0, "sec-photo"],
-    ["169:2767", "b0208ef4e22651e7.svg", 163.0, 372.0, 35.0, 35.0, 0.0, "sec-orb"],
+    ["169:2767", "4cedc17a47b0da6b.svg", 163.0, 372.0, 35.0, 35.0, 0.0, "sec-orb"],
     ["169:2768", "1ada95082b05ad65.svg", 146.0, 355.0, 35.0, 35.0, 0.0, "sec-orb"],
     ["169:2769", "4cedc17a47b0da6b.svg", 453.0, 292.0, 35.0, 35.0, 0.0, "sec-orb"],
     ["169:2770", "1ada95082b05ad65.svg", 163.0, 114.0, 35.0, 35.0, 0.0, "sec-orb"],
@@ -171,10 +171,11 @@ function contacts(mobile) {
   const areas = mobile ? [[20,191,86,27],[121,191,100,27],[20,233,106,27],[141,233,60,27],[20,273,130,24]]
                        : [[30,325,219,67],[279,325,254,67],[563,325,269,67],[862,325,155,67],[30,414,264,40]]
   const [width,height] = mobile ? [320,338] : [1200,522]
+  const heading = layer(invitation,'sec-contact-heading')
   return `<svg viewBox="0 0 ${width} ${height}" fill="none" aria-hidden="true">
     ${layer(mobile ? 'Rectangle 23' : 'Rectangle 22')}
-    ${mobile ? layer(invitation)+layer('(contacts)') : layer('(contacts)')+layer(invitation)}
-    ${layer(brief)}${layer(note)}</svg>` +
+    ${mobile ? heading+layer('(contacts)') : layer('(contacts)')+heading}
+    ${layer(brief,'sec-contact-brief')}${layer(note,'sec-contact-note')}</svg>` +
     links.map(([label,href],i) => {
       const [x,y,w,h] = areas[i]
       const name = i < 4 ? 'Group '+buttons[i] : label
@@ -237,7 +238,6 @@ function cutPaper(group,side) {
 // Layer order differs between the two layouts. Keep each label, backing and
 // paragraph on the same timeline regardless of the Figma stacking order.
 const serviceGroups = [
-  ['169:2884','169:2901','207:185','208:331','208:332','210:751','210:1188'],
   ['207:260','207:263','210:756','207:188','210:760','207:194'],
   ['207:265','208:267','210:763','207:195','210:766','207:196'],
   ['208:270','208:273','207:197','210:774','210:775','210:776','210:773','207:198']
@@ -415,6 +415,106 @@ const blogBounds = [
   ]
 ]
 
+// Glyph bounds from Figma, desktop 207:225 and phone 210:1164.
+const contactBounds = [
+  [
+    [30.5,46.4,58.7,93.2], // Н
+    [61.5,58.1,85.9,106.3], // у
+    [98.8,58.1,119.8,93.2], // ч
+    [120.5,58.1,142.7,93.2], // т
+    [142.7,57.7,167.5,93.9], // о
+    [169.8,86.7,176.8,104.3], // ,
+    [191.5,57.7,214.6,93.9], // с
+    [214.6,58.1,243.2,103.2], // д
+    [244.1,57.7,268.1,93.9], // е
+    [268.6,58.1,292.8,93.2], // л
+    [295.9,57.7,317.7,94], // а
+    [320.8,57.7,344.8,93.9], // е
+    [347.7,58.1,377.5,93.2], // м
+    [392.6,58.1,413.6,93.2], // ч
+    [414.3,58.1,436.4,93.2], // т
+    [436.5,57.7,461.3,93.9], // о
+    [461.5,70.7,477.4,75.7], // ‑
+    [478.9,58.1,500.3,93.2], // н
+    [504.7,58.1,526.8,93.2], // и
+    [529.9,45,554.3,93.9], // б
+    [555.2,58.1,579.6,106.3], // у
+    [576.6,58.1,605.2,103.2], // д
+    [607.4,58.1,628.7,93.2], // ь
+    [631,86.7,638,104.3], // ,
+    [30,119.7,51,154.9], // ч
+    [51.7,119.8,73.8,154.9], // т
+    [73.9,119.4,98.7,155.6], // о
+    [112.4,119.8,133.9,154.9], // п
+    [136.9,119.4,161.7,155.6], // о
+    [164.7,119.8,186.2,154.9], // п
+    [189.2,119.4,211,155.7], // а
+    [212.5,119.8,241,164.9], // д
+    [242,106.7,266,155.6], // ё
+    [266.4,119.8,288.5,154.9], // т
+    [302,119.8,323.5,154.9], // п
+    [327.8,119.4,351.9,168], // р
+    [353.1,119.8,375.3,154.9], // я
+    [379.7,119.8,409.4,154.9], // м
+    [424.5,119.8,446.3,154.9], // в
+    [458.7,119.4,481.8,155.6], // с
+    [483.4,119.4,507.4,155.6], // е
+    [510.4,119.4,534.4,168], // р
+    [534.5,119.8,563.1,164.9], // д
+    [565.3,119.8,590.6,166.2], // ц
+    [591.5,119.4,615.5,155.6], // е
+    [616.6,107.5,637.4,155.3], // ?
+  ],
+  [
+    [20.2,35.6,31.5,53.9], // Н
+    [32.6,40.1,42.3,59.1], // у
+    [47.5,40.1,55.9,53.9], // ч
+    [56.2,40.1,65,53.9], // т
+    [65.1,40,74.9,54.2], // о
+    [75.9,51.3,78.7,58.3], // ,
+    [84.5,40,93.8,54.2], // с
+    [93.8,40.1,105.2,57.8], // д
+    [105.6,40,115.2,54.2], // е
+    [115.4,40.1,125,53.9], // л
+    [126.3,40,135,54.2], // а
+    [136.2,40,145.8,54.2], // е
+    [147,40.1,158.9,53.9], // м
+    [164.9,40.1,173.3,53.9], // ч
+    [173.6,40.1,182.4,53.9], // т
+    [182.5,40,192.4,54.2], // о
+    [192.4,45.1,198.8,47], // ‑
+    [199.4,40.1,208,53.9], // н
+    [209.7,40.1,218.6,53.9], // и
+    [219.8,35,229.5,54.2], // б
+    [229.9,40.1,239.6,59.1], // у
+    [238.5,40.1,249.9,57.8], // д
+    [250.8,40.1,259.3,53.9], // ь
+    [260.2,51.3,263,58.3], // ,
+    [20,64.1,28.4,77.9], // ч
+    [28.7,64.1,37.5,77.9], // т
+    [37.5,63.9,47.4,78.2], // о
+    [52.9,64.1,61.5,77.9], // п
+    [62.7,63.9,72.6,78.2], // о
+    [73.8,64.1,82.4,77.9], // п
+    [83.6,63.9,92.4,78.2], // а
+    [92.9,64.1,104.3,81.8], // д
+    [104.7,58.9,114.3,78.2], // ё
+    [114.5,64.1,123.3,77.9], // т
+    [128.7,64.1,137.3,77.9], // п
+    [139,63.9,148.6,83], // р
+    [149.1,64.1,158,77.9], // я
+    [159.7,64.1,171.7,77.9], // м
+    [177.7,64.1,186.4,77.9], // в
+    [191.3,63.9,200.6,78.2], // с
+    [201.2,63.9,210.8,78.2], // е
+    [212,63.9,221.6,83], // р
+    [221.6,64.1,233.1,81.8], // д
+    [233.9,64.1,244.1,82.3], // ц
+    [244.4,63.9,254,78.2], // е
+    [254.4,59.3,262.8,78], // ?
+  ]
+]
+
 // These are the movements of the revealing brush, in a 10×10 local box.
 // Only the unmodified, original vector image is painted on the page.
 const pen = {
@@ -431,11 +531,23 @@ const pen = {
   ю:'M1 1V9M1 5H4C4 0 9 0 9 5S4 10 4 5', п:'M1 9V1H9V9',
   и:'M1 1V9L9 1V9', ь:'M1 1V9Q17 7 1 5', '-':'M1 5H9',
   м:'M1 9V1L5 9L9 1V9', П:'M1 9V1H9V9', ж:'M1 1L5 5L1 9M5 1V9M9 1L5 5L9 9',
-  '.':'M5 1V9'
+  '.':'M5 1V9', Н:'M1 1V9M1 5H9M9 1V9', '‑':'M1 5H9',
+  я:'M9 9V1Q-6 2 9 5M5 5L1 9', ц:'M1 1V7H8V1M8 7H9V10',
+  '?':'M1 3C1 0 9 0 9 3S5 4 5 7M5 9V10'
 }
 
 const quiet = matchMedia('(prefers-reduced-motion: reduce)')
 const waitForMotion = animation => animation.finished.catch(()=>{})
+
+async function drawStrokes(mask) {
+  const animations = Array.from(mask.querySelectorAll('path'), (path,i)=>
+    path.animate([
+      {strokeDashoffset:1,opacity:0},
+      {strokeDashoffset:.99,opacity:1,offset:.01},
+      {strokeDashoffset:0,opacity:1}
+    ],{duration:76,delay:i*30,fill:'backwards'}))
+  await waitForMotion(animations.at(-1))
+}
 
 async function writeBlog(blog) {
   const title = blog.querySelector('.sec-blog-heading')
@@ -456,13 +568,7 @@ async function writeBlog(blog) {
     <image width="${width}" height="${height}" preserveAspectRatio="none" href="${original.src}" mask="url(#blog-brush)"/>
   </svg>`)
   const mask = title.querySelector('svg')
-  const animations = Array.from(mask.querySelectorAll('path'), (path,i)=>
-    path.animate([
-      {strokeDashoffset:1,opacity:0},
-      {strokeDashoffset:.99,opacity:1,offset:.01},
-      {strokeDashoffset:0,opacity:1}
-    ],{duration:76,delay:i*30,fill:'backwards'}))
-  await waitForMotion(animations.at(-1))
+  await drawStrokes(mask)
   mask.remove()
   if (!title.isConnected) return
   blog.classList.remove('sec-blog-pending')
@@ -477,7 +583,99 @@ async function writeBlog(blog) {
   note.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:400,easing:'ease-out'})
 }
 
+// Animate a mask on the original contact SVG. The underlying links and
+// their hover transforms stay intact throughout the entrance.
+function prepareContacts(section) {
+  const title = section.querySelector('.sec-contact-heading')
+  const svg = title.ownerSVGElement
+  const dots = section.querySelector('.sec-dots')
+  const brief = section.querySelector('.sec-contact-brief')
+  const note = section.querySelector('.sec-contact-note')
+  const links = [...section.querySelectorAll('a')]
+  const items = [title,dots,brief,note,...links]
+  const current = new Set()
+  let finished = false
+  let started = false
+  let observer
+
+  function finish() {
+    if (finished) return
+    finished = true
+    observer?.disconnect()
+    quiet.removeEventListener('change',finish)
+    section.removeEventListener('focusin',focus)
+    for (const animation of current) animation.cancel()
+    links.forEach(link=>link.style.removeProperty('pointer-events'))
+    title.removeAttribute('mask')
+    svg.querySelector('#contact-brush')?.remove()
+    items.forEach(item=>item.classList.remove('sec-await'))
+    section.classList.remove('sec-contact-pending')
+    section.classList.add('sec-contact-ready')
+  }
+  function focus(event) {
+    if (event.target.matches('a:focus-visible')) finish()
+  }
+  async function fade(item,duration,delay=0) {
+    item.classList.remove('sec-await')
+    const animation = item.animate([{opacity:0},{opacity:1}],{
+      duration,delay,easing:'ease-out',fill:'backwards'
+    })
+    current.add(animation)
+    if (item.matches('a') && delay) {
+      item.style.pointerEvents = 'none'
+      animation.onfinish = () => item.style.removeProperty('pointer-events')
+    }
+    await waitForMotion(animation)
+    current.delete(animation)
+  }
+  async function run() {
+    const chars = invitation.replace(/\s/g,'')
+    const strokes = contactBounds[Number(compact.matches)].map(([x,y,r,b],i)=>
+      `<path transform="translate(${x} ${y}) scale(${(r-x)/10} ${(b-y)/10})"
+        d="${pen[chars[i]]}" pathLength="1" stroke-dasharray="1 1"/>`
+    )
+    svg.insertAdjacentHTML('beforeend',`<mask id="contact-brush" maskUnits="userSpaceOnUse"
+      x="0" y="0" width="${svg.viewBox.baseVal.width}" height="${svg.viewBox.baseVal.height}">
+      <g fill="none" stroke="white" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">${strokes.join('')}</g>
+    </mask>`)
+    const mask = svg.querySelector('#contact-brush')
+    title.setAttribute('mask','url(#contact-brush)')
+    title.classList.remove('sec-await')
+    await drawStrokes(mask)
+    if (finished) return
+    title.removeAttribute('mask')
+    mask.remove()
+    await fade(dots,420)
+    if (finished) return
+    await fade(brief,400)
+    if (finished) return
+    await Promise.all([...links.map((link,i)=>fade(link,320,i*115)),fade(note,320,460)])
+  }
+  if (quiet.matches || section.classList.contains('sec-contact-ready')) {
+    finish()
+    return finish
+  }
+  section.classList.add('sec-contact-pending')
+  items.forEach(item=>item.classList.add('sec-await'))
+  section.addEventListener('focusin',focus)
+  quiet.addEventListener('change',finish)
+  observer = new IntersectionObserver(entries=>{
+    if (finished || !entries.some(entry=>entry.isIntersecting)) return
+    started = true
+    observer.disconnect()
+    run().finally(finish)
+  })
+  observer.observe(section)
+  return () => {
+    finish()
+    // Crossing the mobile breakpoint before the section enters should
+    // preserve its first entrance on the new layout.
+    if (!started) section.classList.remove('sec-contact-ready')
+  }
+}
+
 export function mountSections() {
+  let clearContacts
   let blogStarted = false
   let nextServiceStart = 0
   const observer = new IntersectionObserver(entries => {
@@ -520,7 +718,9 @@ export function mountSections() {
     reveal.disconnect()
     if(nodes[3].classList.contains('sec-turn')) nodes[3].classList.add('sec-settled')
     nodes[3].classList.remove('sec-turn')
+    clearContacts?.()
     nodes.forEach(draw)
+    clearContacts = prepareContacts(nodes[4])
     if (!blogStarted && !quiet.matches) {
       blog.classList.add('sec-blog-pending','sec-blog-wait')
       startBlog.observe(blog)

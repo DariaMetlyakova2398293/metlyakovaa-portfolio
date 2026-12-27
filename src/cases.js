@@ -50,7 +50,7 @@ export function openCase(index, trigger) {
     const small = { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + a.width/b.width + ',' + a.height/b.height + ')', opacity: .4 }
     const full = { transform: 'none', opacity: 1 }
     animation = dialog.animate(back ? [full, small] : [small, full], {
-      duration: back ? 340 : 480, easing: 'cubic-bezier(.22,.75,.22,1)', fill: 'backwards'
+      duration: back ? 205 : 480, easing: 'cubic-bezier(.22,.75,.22,1)', fill: back ? 'both' : 'backwards'
     })
     return animation.finished.catch(() => {})
   }
@@ -58,6 +58,17 @@ export function openCase(index, trigger) {
     event.preventDefault()
     if (closing) return
     closing = true
+    dialog.classList.add('case-closing')
+    if (trigger && event.type === 'click' && event.detail > 0) {
+      trigger.classList.add('case-pointer-return')
+      const reset = () => {
+        trigger.classList.remove('case-pointer-return')
+        trigger.removeEventListener('blur', reset)
+        trigger.removeEventListener('keydown', reset)
+      }
+      trigger.addEventListener('blur', reset)
+      trigger.addEventListener('keydown', reset)
+    }
     previews.abort()
     player?.pause()
     await move(true)
@@ -101,24 +112,24 @@ function installPreviews(dialog, panel, motion) {
     hide()
     const frame = box.getBoundingClientRect()
     const root = dialog.getBoundingClientRect()
-    const ratio = img.naturalWidth / img.naturalHeight
-    const width = Math.min(innerWidth - 16, (innerHeight - 16) * ratio,
-      Math.min(frame.width, frame.height * ratio) * 1.16)
-    const height = width / ratio
+    const scale = Math.min(1.16, (innerWidth - 16) / frame.width, (innerHeight - 16) / frame.height)
+    const width = frame.width * scale
+    const height = frame.height * scale
     const x = frame.left + frame.width / 2
     const y = frame.top + frame.height / 2
     const left = Math.max(8, Math.min(innerWidth - width - 8, x - width / 2))
     const top = Math.max(8, Math.min(innerHeight - height - 8, y - height / 2))
-    const clone = element('img', dialog, 'case-preview')
-    clone.src = img.currentSrc || img.src
-    clone.alt = ''
-    Object.assign(clone.style, {left:left-root.left+'px', top:top-root.top+'px',
-      width:width+'px', height:height+'px', pointerEvents:pinned?'auto':'none'})
-    const start = {transform:'translate('+(x-left-width/2)+'px,'+(y-top-height/2)+'px) scale('+
-      Math.min(frame.width/width, frame.height/height)+')', opacity:0}
+    // Scale the complete Figma layer, including its clip, crop offsets and border.
+    const clone = element('div', dialog, 'case-box case-preview')
+    clone.setAttribute('aria-hidden','true')
+    clone.append(box.firstElementChild.cloneNode(true))
+    Object.assign(clone.style, {left:left-root.left+(width-frame.width)/2+'px',
+      top:top-root.top+(height-frame.height)/2+'px', width:frame.width+'px',
+      height:frame.height+'px', transform:'scale('+scale+')', pointerEvents:pinned?'auto':'none'})
+    const start = {transform:'translate('+(x-left-width/2)+'px,'+(y-top-height/2)+'px)', opacity:0}
     current = {box,clone,start,pinned}
     box.setAttribute('aria-expanded','true')
-    if (!motion.matches) clone.animate([start,{transform:'none',opacity:1}],{duration:230,easing:'ease-out'})
+    if (!motion.matches) clone.animate([start,{transform:clone.style.transform,opacity:1}],{duration:230,easing:'ease-out'})
   }
   listen(dialog,'keydown', e => {
     dialog.classList.add('case-keyboard')
