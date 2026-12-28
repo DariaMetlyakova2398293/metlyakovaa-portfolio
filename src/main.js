@@ -12,9 +12,14 @@ for(const [index,[x,y]] of positions.entries()){
  hero.querySelector('.dots').append(dot)
 }
 import {mobileHero} from './mobile.js'
-const sections=import('./sections.js')
+
 const narrow=matchMedia('(max-width:639px)')
 function mobile(){
+ if(!narrow.matches){
+   for(const img of hero.querySelectorAll('.copy [data-src]'))img.src=img.dataset.src
+   const vector=hero.querySelector('h1 image')
+   vector.setAttribute('href',vector.dataset.href)
+ }
  hero.querySelector('.mobile-art')?.remove()
  if(narrow.matches)hero.insertAdjacentHTML('beforeend','<div class="mobile-art" aria-hidden="true">'+mobileHero+'</div>')
 }
@@ -91,10 +96,18 @@ function writeName(){
    delay+=duration
    return animation
  })
+ const visibility=new IntersectionObserver(([entry])=>{
+   for(const a of animations){
+     if(!entry.isIntersecting&&a.playState==='running')a.pause()
+     else if(entry.isIntersecting&&a.playState==='paused')a.play()
+   }
+ })
+ visibility.observe(hero)
  const finish=()=>animations.forEach(animation=>animation.finish())
  narrow.addEventListener('change',finish)
  quiet.addEventListener('change',finish)
  animations.at(-1).finished.then(()=>{
+   visibility.disconnect()
    narrow.removeEventListener('change',finish)
    quiet.removeEventListener('change',finish)
    art?.querySelectorAll('image').forEach(image=>image.removeAttribute('mask'))
@@ -117,7 +130,7 @@ await loadIntro().finally(()=>{
  writeName()
  hero.classList.remove('loading')
 })
-const {mountSections}=await sections
+const {mountSections}=await import('./sections.js')
 mountSections()
 const cases=import('./cases.js')
 const version=new URLSearchParams(location.search).get('gallery')

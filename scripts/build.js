@@ -20,3 +20,12 @@ const startup=['orbs','loader','mobile','main'].map(name=>
 const page=html.replace(/<link rel="modulepreload"[^>]+>/g,'')
  .replace('<script type="module" src="./src/main.js"></script>',()=>'<script type="module">'+startup+'</script>')
 writeFileSync('dist/index.html',page)
+
+// Keep the original Figma masters. Compact excessive fractional precision
+// only in path geometry in the delivery copies (under .0005 design px).
+for (const name of ['206-170','206-172','208-396','208-401','174-6086','208-313']){
+ const file='dist/src/fig/'+name+'.svg'
+ const svg=readFileSync(file,'utf8').replace(/ d="[^"]+"/g,d=>
+   d.replace(/-?\d+\.\d{4,}/g,n=>Number(n).toFixed(3)))
+ writeFileSync(file,svg)
+}

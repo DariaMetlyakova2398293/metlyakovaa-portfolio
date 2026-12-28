@@ -4,7 +4,7 @@
 .sec-art > a:focus-visible { outline:3px solid #fff; outline-offset:2px }
 .sec-art > svg, .sec-item img { display:block; width:100%; height:100%; max-width:none; }
 .sec-item img { pointer-events:none; }
-.sec-item img[src$=".png"] { object-fit:cover; }
+.sec-item img:is([src$=".png"],[src$=".webp"]) { object-fit:cover; }
 .sec-lighten { mix-blend-mode:lighten }
 .sec-people { mix-blend-mode:color-burn }
 .sec-faint { opacity:.6 }
@@ -80,3 +80,8 @@
 
 #contacts .sec-await { opacity:0; pointer-events:none }
 #contacts .sec-await .sec-orb { pointer-events:none }
+
+#contacts .sec-dots .sec-orb { position:absolute; display:block; touch-action:none }
+#contacts .sec-dots .sec-orb svg { display:block; width:100%; height:100%; pointer-events:none; overflow:visible }
+#contacts .sec-dots.sec-await .sec-orb { pointer-events:none }
+#services:not(.sec-running) .sec-show { animation-play-state:paused }

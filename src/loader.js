@@ -2,11 +2,11 @@ import {phoneLimits,fitPhoneOrb} from './orbs.js'
 // Runtime
 export async function loadIntro() {
   const mobile = matchMedia('(max-width:639px)').matches
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   const overlay = document.querySelector('.intro-cover')
   const main = document.querySelector('main')
   overlay.querySelector(mobile?'.wide':'.compact').remove()
   const stage = overlay.firstElementChild
+  for(const image of stage.querySelectorAll('[data-src]'))image.src=image.dataset.src
   stage.classList.remove('wide','compact')
   function constrain() {
     const bounds=overlay.getBoundingClientRect()
@@ -74,30 +74,35 @@ export async function loadIntro() {
       vector.src=title.href.baseVal
       images.push(vector)
     }
-    let complete=false
-    const ready=Promise.allSettled(images.map(img=>img.decode())).then(()=>{complete=true})
-    if(reduce){
-      let timeout
-      await Promise.race([ready,new Promise(resolve=>{timeout=setTimeout(resolve,6000)})])
-      clearTimeout(timeout)
-    }else{
-      // Ease into a slower tail on poor networks. Even a cache hit or a
-      // fallback timeout finishes at the normal rate, never in a single jump.
-      await new Promise(resolve=>{
-        const start=performance.now()
-        let last=start, value=1
-        function frame(now){
-          const dt=Math.max(0,Math.min(32,now-last))
-          last=now
-          const rate=complete||now-start>8000 ? .086 : Math.max(.003,(100-value)*.00074)
-          value=Math.min(complete||now-start>8000?100:97,value+dt*rate)
-          display(Math.floor(value))
-          if(value<100)requestAnimationFrame(frame)
-          else setTimeout(resolve,100)
-        }
-        requestAnimationFrame(frame)
-      })
+    // Count actual load and decode milestones, sharing one task per URL.
+    // No minimum display duration or independent progress timer.
+    if(!mobile){
+      for(const src of ['169-2952','169-2953']){
+        const dot=new Image()
+        dot.src='./src/fig/'+src+'.svg'
+        images.push(dot)
+      }
     }
+    const unique=[...new Map(images.map(img=>[img.src,img])).values()]
+    let completed=0
+    const advance=()=>display(Math.max(1,Math.floor(100*++completed/(2*unique.length))))
+    await Promise.all(unique.map(async img=>{
+      if(!img.complete)await new Promise(resolve=>{
+        const settle=()=>{
+          img.removeEventListener('load',settle)
+          img.removeEventListener('error',settle)
+          resolve()
+        }
+        img.addEventListener('load',settle)
+        img.addEventListener('error',settle)
+      })
+      advance()
+      try{await img.decode()}catch{
+        // A failed decode must not strand the page behind the cover.
+        if(!img.naturalWidth)console.warn('Missing initial artwork',img.src)
+      }
+      advance()
+    }))
     display(100)
   } finally {
     keepInside.disconnect()

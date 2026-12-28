@@ -7,6 +7,14 @@ let active = false
 // Templates stay inert. Only a selected or nearby print gets a live, decoded panel.
 const templates = new Map()
 const prepared = new Map()
+const icon = new Image()
+let iconReady
+function trimCache(keep = []) {
+  for (const id of prepared.keys()) {
+    if (prepared.size <= 4) break
+    if (!keep.includes(id)) prepared.delete(id)
+  }
+}
 function structure(index) {
   if (templates.has(index)) return templates.get(index)
   const data = details[index]
@@ -34,9 +42,11 @@ function prepare(index, priority = 'low') {
     return slot
   }
   const panel = document.importNode(structure(index),true)
-  const icon = new Image()
-  icon.src = './src/case-assets/samokot/close.svg'
-  const images = [icon,...panel.querySelectorAll('img')]
+  if (!iconReady) {
+    icon.src = './src/case-assets/samokot/close.svg'
+    iconReady = icon.decode().catch(() => {})
+  }
+  const images = [...panel.querySelectorAll('img')]
   const video = panel.querySelector('video')
   if (video) {
     const poster = new Image()
@@ -46,8 +56,8 @@ function prepare(index, priority = 'low') {
   }
   slot = {panel,icon,images}
   prepared.set(index,slot)
-  if (prepared.size > 6) prepared.delete(prepared.keys().next().value)
-  slot.ready = Promise.allSettled(images.map(async img => {
+  if (priority === 'high') trimCache([index])
+  slot.ready = Promise.allSettled([iconReady,...images.map(async img => {
     img.fetchPriority = priority
     try { await img.decode() }
     catch {
@@ -57,7 +67,7 @@ function prepare(index, priority = 'low') {
         await img.decode()
       }
     }
-  })).then(()=>{slot.decoded = true})
+  })]).then(()=>{slot.decoded = true})
   return slot
 }
 
@@ -68,13 +78,13 @@ function watchGallery() {
   // Coalesce mutations within one frame. A moving camera must not keep
   // resetting a debounce timer and starve preparation of the next print.
   function schedule() {
-    if (!nearby || active || queued) return
+    if (!nearby || active || queued || document.hidden) return
     queued = true
     requestAnimationFrame(next)
   }
   function next() {
     queued = false
-    if (!nearby || active) return
+    if (!nearby || active || document.hidden) return
     const buttons = [...gallery.querySelectorAll('button[data-case]')]
     const center = Math.max(0,buttons.findIndex(b=>b.hasAttribute('data-near')))
     const targets = [center,center+1,center-1,center+2,center+3,center-2,center-3]
@@ -88,10 +98,17 @@ function watchGallery() {
         schedule()
       })
     }
+    trimCache(targets)
   }
+  function release() {
+    prepared.clear()
+    templates.clear()
+  }
+  document.addEventListener('visibilitychange', () => document.hidden ? release() : schedule())
   const io = new IntersectionObserver(([entry])=>{
     nearby = entry.isIntersecting
-    if (nearby) {
+    if (!nearby || document.hidden) release()
+    else {
       for (const i of availableCases) structure(i)
       schedule()
     }
@@ -163,7 +180,6 @@ export function openCase(index, trigger) {
   active = true
 
   const slot = prepare(index,'high')
-  prepared.delete(index)
   const show = () => {
     trigger?.removeAttribute('aria-busy')
     showCase(index,trigger,slot)
@@ -174,6 +190,13 @@ export function openCase(index, trigger) {
     slot.ready.then(show)
   }
   return true
+}
+
+function restoreOutline(event) {
+  const button = event.currentTarget
+  button.classList.remove('case-pointer-return')
+  button.removeEventListener('blur', restoreOutline)
+  button.removeEventListener('keydown', restoreOutline)
 }
 
 function showCase(index,trigger,{panel,icon}) {
@@ -221,13 +244,8 @@ function showCase(index,trigger,{panel,icon}) {
     dialog.classList.add('case-closing')
     if (trigger && event.type === 'click' && event.detail > 0) {
       trigger.classList.add('case-pointer-return')
-      const reset = () => {
-        trigger.classList.remove('case-pointer-return')
-        trigger.removeEventListener('blur', reset)
-        trigger.removeEventListener('keydown', reset)
-      }
-      trigger.addEventListener('blur', reset)
-      trigger.addEventListener('keydown', reset)
+      trigger.addEventListener('blur', restoreOutline)
+      trigger.addEventListener('keydown', restoreOutline)
     }
     previews.abort()
     player?.pause()
@@ -241,10 +259,32 @@ function showCase(index,trigger,{panel,icon}) {
   dialog.onclose = finish
   function finish() {
     if (!dialog.isConnected) return
-    dialog.onclose = null
+    dialog.onclose = dialog.oncancel = close.onclick = null
+    animation?.cancel()
     player?.pause()
     previews.abort()
     dialog.remove()
+    // Reuse the already-decoded panel without retaining the dialog, listeners,
+    // a playing media pipeline or its buffered MP4 ranges in the warm cache.
+    panel.remove()
+    icon.remove()
+    if (player) {
+      const idle = document.createElement('video')
+      idle.className = 'case-player'
+      idle.preload = 'none'
+      idle.playsInline = true
+      idle.poster = player.poster
+      const bar = player.parentElement.querySelector('.case-controls')
+      for (const control of bar.children) control.onclick = control.oninput = null
+      player.onplay = player.onpause = player.onvolumechange = player.onclick = null
+      player.onloadedmetadata = player.ontimeupdate = null
+      bar.remove()
+      player.replaceWith(idle)
+      if (player.hasAttribute('src')) {
+        player.removeAttribute('src')
+        player.load()
+      }
+    }
     document.documentElement.classList.remove('case-open','case-gutter')
     active = false
     trigger?.focus({preventScroll:true})
@@ -253,6 +293,7 @@ function showCase(index,trigger,{panel,icon}) {
   if (innerWidth > document.documentElement.clientWidth) document.documentElement.classList.add('case-gutter')
   document.documentElement.classList.add('case-open')
   dialog.showModal()
+  panel.scrollTop = 0
   move(false)
   return true
 }

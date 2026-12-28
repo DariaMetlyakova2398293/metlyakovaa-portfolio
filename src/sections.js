@@ -165,7 +165,12 @@ function contacts(mobile) {
     const id = encodeURIComponent(String.fromCharCode(...new TextEncoder().encode(name)))
     return `<use class="${cls}" href="${assets}${file}#${id}" />`
   }
-  const dots = mobile ? [41,43,44,46,45,42] : [14,15,17,16,18,19,'15_2',20]
+  // Ellipse 45 is outside the mobile frame (cy = -23).
+  const dots = mobile
+    ? [[41,71,86],[43,271,70],[44,160,31],[46,149,42],[42,82,97]]
+    : [[14,296.5,52.5],[15,644.5,124.5],[17,268.5,62.5],[16,129.5,158.5],
+       [18,662.5,148.5],[19,444.5,115.5],['15_2',147.5,176.5],[20,427.5,97.5]]
+  const diameter = mobile ? 22 : 35
   const buttons = mobile ? [133,134,135,136] : [117,116,115,118]
   const areas = mobile ? [[20,191,86,27],[121,191,100,27],[20,233,106,27],[141,233,60,27],[20,273,130,24]]
                        : [[30,325,219,67],[279,325,254,67],[563,325,269,67],[862,325,155,67],[30,414,264,40]]
@@ -182,9 +187,13 @@ function contacts(mobile) {
         <svg aria-hidden="true" viewBox="${x} ${y} ${w} ${h}" fill="none">${layer(name)}</svg>
       </a>`
     }).join('') +
-    `<svg class="sec-dots" viewBox="0 0 ${width} ${height}" fill="none" aria-hidden="true">
-      ${dots.map(n => layer('Ellipse '+n,'sec-orb')).join('')}
-    </svg>`
+    `<div class="sec-dots" aria-hidden="true">${dots.map(([id,cx,cy])=>{
+      const x=cx-diameter/2, y=cy-diameter/2
+      const ink=[42,'15_2',20].includes(id)?'white':'#281ce3'
+      return `<span class="sec-orb" data-ink="${ink}" style="${position(x,y,diameter,diameter,width,height)}">
+        <svg viewBox="${x} ${y} ${diameter} ${diameter}" fill="none">${layer('Ellipse '+id)}</svg>
+      </span>`
+    }).join('')}</div>`
 }
 
 function position(x,y,w,h,width,height) {
@@ -539,9 +548,15 @@ const pen = {
 const quiet = matchMedia('(prefers-reduced-motion: reduce)')
 const waitForMotion = animation => animation.finished.catch(()=>{})
 
+function sectionAnimation(element,frames,timing) {
+  const animation=element.animate(frames,timing)
+  if (!element.closest('.sec-running')) animation.pause()
+  return animation
+}
+
 async function drawStrokes(mask) {
   const animations = Array.from(mask.querySelectorAll('path'), (path,i)=>
-    path.animate([
+    sectionAnimation(path,[
       {strokeDashoffset:1,opacity:0},
       {strokeDashoffset:.99,opacity:1,offset:.01},
       {strokeDashoffset:0,opacity:1}
@@ -575,12 +590,12 @@ async function writeBlog(blog) {
   if (quiet.matches) return
   const pictures = blog.querySelectorAll('.sec-photo,.sec-orb')
   await Promise.all(Array.from(pictures,item=>waitForMotion(
-    item.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'})
+    sectionAnimation(item,[{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'})
   )))
   if (!title.isConnected || quiet.matches) return
   const note = blog.querySelector('.sec-blog-note')
   blog.classList.remove('sec-blog-wait')
-  note.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:400,easing:'ease-out'})
+  sectionAnimation(note,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:400,easing:'ease-out'})
 }
 
 // Animate a mask on the original contact SVG. The underlying links and
@@ -617,7 +632,7 @@ function prepareContacts(section) {
   }
   async function fade(item,duration,delay=0) {
     item.classList.remove('sec-await')
-    const animation = item.animate([{opacity:0},{opacity:1}],{
+    const animation = sectionAnimation(item,[{opacity:0},{opacity:1}],{
       duration,delay,easing:'ease-out',fill:'backwards'
     })
     current.add(animation)
@@ -645,7 +660,8 @@ function prepareContacts(section) {
     if (finished) return
     title.removeAttribute('mask')
     mask.remove()
-    await fade(dots,420)
+    dots.classList.remove('sec-await')
+    await Promise.all([...dots.children].map((orb,i)=>fade(orb,260,i*58)))
     if (finished) return
     await fade(brief,400)
     if (finished) return
@@ -679,8 +695,17 @@ export function mountSections() {
   let blogStarted = false
   let nextServiceStart = 0
   const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) entry.target.classList.toggle('sec-running',entry.isIntersecting)
-  })
+    for (const {target,intersectionRatio} of entries) {
+      const isIntersecting = intersectionRatio >= .0001
+      target.classList.toggle('sec-running',isIntersecting)
+      if (target.id!=='blog' && target.id!=='contacts') continue
+      for(const animation of target.getAnimations({subtree:true})) {
+        if (animation.animationName || animation.transitionProperty || animation.effect?.target?.classList.contains('paint-drop') || animation.playState==='finished') continue
+        if(isIntersecting && animation.playState==='paused') animation.play()
+        if(!isIntersecting && animation.playState==='running') animation.pause()
+      }
+    }
+  },{threshold:.0001})
   const nodes = sections.map(id=>document.getElementById(id))
   const blog = nodes[1]
   const startBlog = new IntersectionObserver(entries=>{
@@ -714,9 +739,8 @@ export function mountSections() {
   // Read geometry on layout changes only. Scroll position alone determines
   // the offset, including on reverse scroll and after history restoration.
   const about = nodes[0]
-  let drop, landing, distance, lastOffset, pendingFrame
+  let drop, landing, distance, lastOffset
   function moveDrop() {
-    pendingFrame = 0
     const offset = quiet.matches ? 0 : Math.min(distance, Math.max(0, landing-scrollY))
     if (offset === lastOffset) return
     drop.style.translate = offset ? '0 '+(-offset)+'px' : 'none'
@@ -726,7 +750,6 @@ export function mountSections() {
     const rect = about.getBoundingClientRect()
     distance = rect.height
     landing = rect.top + scrollY + distance*.56 - innerHeight*.78
-    if (pendingFrame) cancelAnimationFrame(pendingFrame)
     moveDrop()
   }
   const layout = new ResizeObserver(measureDrop)
@@ -737,9 +760,7 @@ export function mountSections() {
   addEventListener('pageshow',measureDrop)
   quiet.addEventListener('change',measureDrop)
   addEventListener('scroll',()=>{
-    if (!pendingFrame && !quiet.matches && (lastOffset || scrollY < landing)) {
-      pendingFrame = requestAnimationFrame(moveDrop)
-    }
+    if (!quiet.matches && (lastOffset || scrollY < landing)) moveDrop()
   },{passive:true})
 
   // Withhold the actual raster URLs until both the intro and the proximity
@@ -750,7 +771,13 @@ export function mountSections() {
       warmup.unobserve(target)
       for(const image of target.querySelectorAll('img[data-source]')) {
         image.loading='eager'
-        image.src=image.dataset.source
+        const source=image.dataset.source
+        if(source.endsWith('88357431133cb73b.png')){
+          const base=source.slice(0,-4)
+          image.sizes='(max-width:639px) 88vw, 46vw'
+          image.srcset=base+'900.webp 900w, '+base+'1800.webp 1800w, '+source+' 2316w'
+          image.src=base+'900.webp'
+        }else image.src=source.replace(/(0e0feefb96a27e28|471748dbc29111f3|caa927f1ac916905|f5093acb5e379f33)\.png$/,'$1.webp')
         image.removeAttribute('data-source')
       }
     }

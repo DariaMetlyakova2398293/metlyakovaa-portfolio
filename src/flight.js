@@ -1,6 +1,3 @@
-import {previews} from './gallery-assets/previews.js'
-import {desktop,mobile} from './gallery-assets/frames.js'
-
 // Lateral position and elevation at the plane of the camera's focus.
 // Each successive print sits one depth interval behind its predecessor.
 const route=[
@@ -13,28 +10,72 @@ const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 export function mountGallery(openCase,available){
  const root=document.querySelector('#gallery')
+ let previews,desktop,mobile,loading=false,warmup
+ async function hydrate(){
+   if(loading||desktop)return
+   loading=true
+   try{
+     const [assets,frames]=await Promise.all([
+       import('./gallery-assets/previews.js'),import('./gallery-assets/frames.js')
+     ])
+     previews=assets.previews
+     desktop=frames.desktop
+     mobile=frames.mobile
+     warmup?.disconnect()
+     setup()
+   }finally{loading=false}
+ }
+ function watchApproach(){
+   if(desktop||loading)return
+   warmup?.disconnect()
+   // IntersectionObserver percentage margins use width, not height.
+   warmup=new IntersectionObserver(entries=>{
+     if(entries.some(entry=>entry.isIntersecting))hydrate()
+   },{rootMargin:Math.ceil(innerHeight*2)+'px 0px'})
+   warmup.observe(root)
+ }
  root.classList.add('flight')
  root.setAttribute('aria-label','Кейсы')
  const phone=matchMedia('(max-width:639px)')
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  let cards=[],locked=false,frame=0,step=0,position=-1,stage,remake=false
- let w=0,h=0,inView=true,lastWidth=0,lastHeight=0
- const observer=new IntersectionObserver(([entry])=>{
-   inView=entry.isIntersecting
-   if(inView)schedule()
- },{rootMargin:'100% 0px'})
+ let w=0,h=0,inView=false,lastWidth=0,lastHeight=0
+ const observer=new IntersectionObserver(entries=>{
+   inView=entries[entries.length-1].isIntersecting
+   if(inView){
+     if(!desktop)hydrate()
+     position=-1
+     schedule()
+   }else{
+     cancelAnimationFrame(frame)
+     frame=0
+     for(const {button} of cards)button.style.willChange=''
+   }
+ })
  observer.observe(root)
  function setup(){
    if(locked){remake=true;return}
    root.classList.toggle('rest',quiet.matches)
    stage=document.createElement('div')
    stage.className='flight-stage'
+   if(!desktop){
+     // Reserve the sticky route and the reduced-motion grid before fetching art.
+     stage.innerHTML='<div data-gallery-field>'+route.map(()=>'<button type="button" disabled data-case data-pending></button>').join('')+'</div>'
+     cards=[]
+     lastWidth=lastHeight=0
+     root.replaceChildren(stage)
+     measure()
+     return
+   }
    // Rewrite URLs before the parser can request full-resolution case files.
    // The two designs share the same 204:253 print. Use the full-size
    // vector masters for both so the frame stays thin on narrow screens.
    const split='<div data-gallery-field>'
    const artwork=phone.matches?mobile.split(split)[0]+split+desktop.split(split)[1]:desktop
+   // The original border layers in all 15 frames are byte-identical.
    stage.innerHTML=artwork
+     .replace(/169-(?:2790|2794|2799|2803|2807|2812|2817|2822|2827|2832|2837|2842|2847|2851)\.svg/g,'169-2785.svg')
+     .replace(/169-(?:2791|2795|2800|2804|2808|2813|2818|2823|2828|2833|2838|2843|2848|2852)\.svg/g,'169-2786.svg')
      .replaceAll('loading="lazy"','loading="eager"')
      .replace(/src="([^"]+)"/g,(_,src)=>'src="'+(previews[src]||src)+'"')
    const title=document.createElement('div')
@@ -99,8 +140,8 @@ export function mountGallery(openCase,available){
    const oldStep=step
    const offset=-root.getBoundingClientRect().top
    step=Math.round(Math.max(260,h*(phone.matches?.48:.42)))
-   root.style.height=h+step*(cards.length-1)+'px'
-   if(oldStep && oldStep!==step && offset>0 && offset<=oldStep*(cards.length-1)){
+   root.style.height=h+step*(route.length-1)+'px'
+   if(oldStep && oldStep!==step && offset>0 && offset<=oldStep*(route.length-1)){
      window.scrollBy({top:offset*(step/oldStep-1),behavior:'instant'})
    }
    const width=Math.min(w*(phone.matches?.435:.236),h*.326)
@@ -113,7 +154,7 @@ export function mountGallery(openCase,available){
  }
  function draw(){
    frame=0
-   if(locked||quiet.matches)return
+   if(locked||quiet.matches||!cards.length)return
    const top=root.getBoundingClientRect().top
    const next=Math.min(cards.length-1,Math.max(0,-top/step))
    if(position===next)return
@@ -136,7 +177,7 @@ export function mountGallery(openCase,available){
        }
        continue
      }
-     if(card.hidden||!button.style.willChange)button.style.willChange='transform, opacity'
+     if(inView&&(card.hidden||!button.style.willChange))button.style.willChange='transform, opacity'
      card.hidden=false
      // A matched pair on each side starts on one plane. Blend into
      // successive depths without changing the physical size of a print.
@@ -159,10 +200,11 @@ export function mountGallery(openCase,available){
 
    }
  }
- function schedule(){if(inView&&!frame&&!locked&&!quiet.matches)frame=requestAnimationFrame(draw)}
+ function schedule(){if(inView&&desktop&&!frame&&!locked&&!quiet.matches)frame=requestAnimationFrame(draw)}
  phone.addEventListener('change',setup)
  quiet.addEventListener('change',setup)
- window.addEventListener('resize',measure)
+ window.addEventListener('resize',()=>{measure();watchApproach()})
  window.addEventListener('scroll',schedule,{passive:true})
  setup()
+ watchApproach()
 }

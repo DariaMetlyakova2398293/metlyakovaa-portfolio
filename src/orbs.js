@@ -36,7 +36,7 @@ document.addEventListener('pointerdown', e => {
   const orb = e.target.closest(selector)
   if (!orb || e.button !== 0 || orb.hasAttribute('data-held')) return
   const area = orb.closest('section,.intro-cover')
-  if(area.id==='hero' && orb.closest('.mobile-art'))orb.getAnimations().forEach(a=>a.finish())
+  if(area.id==='contacts' || (area.id==='hero' && orb.closest('.mobile-art')))orb.getAnimations().forEach(a=>a.finish())
   const box = orb.getBoundingClientRect()
   const svg = orb.ownerSVGElement
   if (svg) svg.append(orb)
