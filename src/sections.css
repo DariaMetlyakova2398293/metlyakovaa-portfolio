@@ -14,7 +14,7 @@
 .sec-trim img[src] { width:101.25%; margin-left:-1.06%; object-fit:fill }
 .sec-crop-top img { position:relative; top:.17%; height:99.71% }
 .sec-crop-base img { height:99.88% }
-.sec-pink { background:#ff609f }
+.sec-pink { background:#ff609f; clip-path:polygon(0 0,100% 0,100% 50%,53.57143% 50%,53.57143% 100%,0 100%) }
 .sec-blue { background:#281ce3 }
 .sec-orb { transform-box:fill-box; transform-origin:center; pointer-events:all }
 #blog .sec-orb { z-index:1 }
@@ -29,7 +29,8 @@
 .sec-art > a:active > svg { filter:brightness(1.45) }
 .sec-cut { display:block; position:absolute; inset:0 }
 @media (prefers-reduced-motion:no-preference) {
-  .sec-drop { translate:0 var(--drop,0px) }
+  #about:not(.sec-landed) .sec-drop { visibility:hidden }
+  #about.sec-landed .sec-drop { animation:sec-fall .69s cubic-bezier(.27,.12,.25,1) backwards }
   .sec-photo { animation:sec-depth 8.6s ease-in-out var(--phase) infinite paused }
   .sec-cut { animation:sec-sway var(--cycle) ease-in-out var(--offset) infinite paused }
   .sec-running .sec-photo, .sec-running .sec-cut { animation-play-state:running }
@@ -80,3 +81,15 @@
 
 #contacts .sec-await { opacity:0; pointer-events:none }
 #contacts .sec-await .sec-orb { pointer-events:none }
+
+.sec-drop-trigger { position:absolute; inset:34% 0 0; pointer-events:none }
+@keyframes sec-fall {
+  from { translate:0 -67vw }
+  to { translate:0 0 }
+}
+@media(min-width:640px) {
+  @keyframes sec-fall {
+    from { translate:0 -35vw }
+    to { translate:0 0 }
+  }
+}

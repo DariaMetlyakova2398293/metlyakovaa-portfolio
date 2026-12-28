@@ -13,7 +13,7 @@ html.case-open, html.case-open body { overflow: hidden }
   max-height: none;
   overflow: visible;
 }
-.case-dialog::backdrop { backdrop-filter: blur(1.7vw); background: transparent }
+.case-dialog::backdrop { -webkit-backdrop-filter:blur(1.7vw); backdrop-filter: blur(1.7vw); background: transparent }
 .case-panel { position: relative; aspect-ratio: 1106/600; margin: 0; padding: 0 }
 .case-dismiss {
   z-index: 1;
@@ -55,6 +55,7 @@ html.case-open, html.case-open body { overflow: hidden }
   clip-path: inset(50%);
   margin: 0;
 }
+.case-composition { display:contents }
 @media (max-width: 879px), (max-height: 480px) {
   .case-dialog { width: min(580px, 100vw - 40px) }
   .case-panel {
@@ -68,7 +69,7 @@ html.case-open, html.case-open body { overflow: hidden }
     aspect-ratio: auto;
   }
   .case-back { display:none }
-  .case-heading, .case-body, .case-media {
+  .case-heading, .case-body {
     position: relative;
     inset: auto;
     width: min(100%, var(--natural));
@@ -76,8 +77,15 @@ html.case-open, html.case-open body { overflow: hidden }
     aspect-ratio: var(--ratio);
     margin: 0 auto 12px;
   }
-  .case-heading { margin-left: 0 }
-  .case-body { margin: 18px 0 }
+  .case-heading { margin-left:0; width:min(100%, calc(var(--natural) * .52)) }
+  .case-body { margin:14px 0 18px; width:min(100%, calc(var(--natural) * .62)) }
+  .case-composition { display:block; position:relative; width:min(100%,400px); margin:auto }
+  .case-composition .case-media {
+    left:var(--mx); top:0; margin-top:var(--my); width:var(--mw);
+    height:auto; aspect-ratio:var(--ratio);
+  }
+  .case-panel { scrollbar-width:none }
+  .case-panel::-webkit-scrollbar { display:none }
 }
 .case-dismiss { z-index: 4; border-radius: 50%; outline: none }
 .case-panel { outline: none }
@@ -144,12 +152,11 @@ html.case-open, html.case-open body { overflow: hidden }
 html.case-gutter { scrollbar-gutter:stable }
 .case-dialog { outline:none; -webkit-tap-highlight-color:transparent }
 .case-panel { background:#f9f9f9 }
-.case-panel.case-loading > .case-box:not(.case-back) { opacity:0 }
+
 @media (prefers-reduced-motion:no-preference) {
   .case-dialog::backdrop { transition:opacity 150ms ease }
   @starting-style { .case-dialog::backdrop { opacity:0 } }
   .case-dialog.case-closing::backdrop { opacity:0 }
-  .case-panel > .case-box { transition:opacity 110ms ease-out }
-  .case-panel.case-loading > .case-box { transition:none }
+  .case-media img { transition:opacity 110ms ease-out }
+  .case-media img.case-pending { opacity:0 !important; transition:none }
 }
-.case-wait{position:absolute;inset:0;margin:auto;width:min(36%,26vh);aspect-ratio:1;object-fit:cover;pointer-events:none}

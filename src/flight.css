@@ -37,3 +37,6 @@
 }
 #gallery.flight button[data-case] span{transform:none!important}
 #gallery.flight button[data-case]:active{filter:brightness(.96)}
+#gallery.flight:not(.gallery-dragging) button[data-case]:is(:focus-visible,:hover) {
+  scale:1!important;
+}

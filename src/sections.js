@@ -94,8 +94,7 @@ const frames = [
     ["210:766", "a48b9c92a45c18a7.svg", 160.0, 456.0, 100.0, 54.0, 0.0, ""],
     ["207:196", "a71a03068588f429.svg", 160.0, 525.0, 113.0, 73.0, 0.0, ""],
     ["207:197", "070df300cd58c67d.svg", 20.0, 687.0, 129.0, 58.0, 0.0, ""],
-    ["210:774", "", 160.0, 618.0, 140.0, 27.0, 0.0, "sec-pink"],
-    ["210:775", "", 160.0, 645.0, 75.0, 27.0, 0.0, "sec-pink"],
+    ["210:774", "", 160.0, 618.0, 140.0, 54.0, 0.0, "sec-pink"],
     ["210:776", "1d570ca60ac397ac.svg", 163.0, 621.0, 131.0, 45.0, 0.0, ""],
     ["210:773", "d00d60ea6db73023.svg", 20.0, 618.0, 122.0, 54.0, 0.0, ""],
     ["207:198", "64c6bb6657dadca3.svg", 160.0, 687.0, 109.0, 58.0, 0.0, ""],
@@ -240,7 +239,7 @@ function cutPaper(group,side) {
 const serviceGroups = [
   ['207:260','207:263','210:756','207:188','210:760','207:194'],
   ['207:265','208:267','210:763','207:195','210:766','207:196'],
-  ['208:270','208:273','207:197','210:774','210:775','210:776','210:773','207:198']
+  ['208:270','208:273','207:197','210:774','210:776','210:773','207:198']
 ]
 const digitOrder = [
   ['169:2860','169:2861','169:2862','169:2863'],
@@ -711,6 +710,27 @@ export function mountSections() {
       }
     }
   },{rootMargin:`0px 0px -${Math.round(innerHeight*.12)}px 0px`})
+  // A fixed trigger keeps the moving, angled graphic out of the intersection
+  // calculation. Once visible, the compositor completes the fall independently.
+  const about = nodes[0]
+  const dropObserver = new IntersectionObserver(entries=>{
+    for(const entry of entries) {
+      if (!entry.target.isConnected || !entry.isIntersecting) continue
+      dropObserver.unobserve(entry.target)
+      about.classList.add('sec-landed')
+    }
+  })
+  const warmup = new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries) {
+      if(!isIntersecting) continue
+      warmup.unobserve(target)
+      const image = target.querySelector('.sec-item img')
+      if (image) {
+        image.loading='eager'
+        image.decode().catch(()=>{})
+      }
+    }
+  },{rootMargin:'1800px 0px'})
   let renderedMobile
   const render = () => {
     if(renderedMobile === compact.matches) return
@@ -719,7 +739,16 @@ export function mountSections() {
     if(nodes[3].classList.contains('sec-turn')) nodes[3].classList.add('sec-settled')
     nodes[3].classList.remove('sec-turn')
     clearContacts?.()
+    dropObserver.disconnect()
     nodes.forEach(draw)
+    for (const section of [about,nodes[2],nodes[3]]) warmup.observe(section)
+    if (!about.classList.contains('sec-landed')) {
+      const trigger = document.createElement('span')
+      trigger.className = 'sec-drop-trigger'
+      trigger.setAttribute('aria-hidden','true')
+      about.append(trigger)
+      dropObserver.observe(trigger)
+    }
     clearContacts = prepareContacts(nodes[4])
     if (!blogStarted && !quiet.matches) {
       blog.classList.add('sec-blog-pending','sec-blog-wait')
@@ -730,12 +759,4 @@ export function mountSections() {
   render()
   nodes.forEach(section=>observer.observe(section))
   compact.addEventListener('change',render)
-  function fall() {
-    const rect = nodes[0].getBoundingClientRect()
-    const offset = Math.max(0,rect.top + rect.height*.56 - innerHeight*.78)
-    nodes[0].style.setProperty('--drop',-Math.min(rect.height,offset)+'px')
-  }
-  addEventListener('scroll',fall,{passive:true})
-  addEventListener('resize',fall)
-  fall()
 }

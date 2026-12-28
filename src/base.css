@@ -26,3 +26,28 @@ body{margin:0}
 }
 #hero:is(.loading,.writing) :is(.dots,.fig-ELLIPSE){visibility:hidden}
 #hero .mobile-art .fig-ELLIPSE{transform-origin:center!important}
+html,body{overscroll-behavior-y:none}
+html{background:#ece8e6}
+main{isolation:isolate}
+#hero .hero-plate{position:absolute;inset:0;height:100%}
+@media(max-width:639px){
+ #hero{
+  aspect-ratio:auto;height:100vh;height:100dvh;
+  --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)
+ }
+ #hero .mobile-art{
+  width:min(100%,65.8436214dvh);height:auto;aspect-ratio:320/486;margin:auto
+ }
+ #hero .mobile-art>[data-node="208:395"]{
+  left:50%!important;top:50%!important;
+  width:max(156.5625%,100dvh)!important;height:max(139.50618%,100vw)!important;
+  transform-origin:center!important;transform:translate(-50%,-50%) rotate(-90deg)!important
+ }
+ #hero .mobile-art .fig-ELLIPSE{height:auto!important;aspect-ratio:1;overflow:visible}
+ #hero svg.hero-ball{position:absolute;left:-4.54545%;top:-4.54545%;height:109.0909%;width:109.0909%;pointer-events:none;overflow:visible}
+ #hero :is([data-node="208:402"],[data-node="208:408"],[data-node="208:406"]):not([data-placed]){translate:-12% -12%}
+ #hero :is([data-node="208:403"],[data-node="208:409"],[data-node="208:407"]):not([data-placed]){translate:12% 12%}
+ #hero [data-node="208:440"]:not([data-placed]){translate:12% -16%}
+ #hero [data-node="208:439"]:not([data-placed]){translate:-12% 16%}
+}

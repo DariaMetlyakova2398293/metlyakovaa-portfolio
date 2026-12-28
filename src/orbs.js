@@ -36,6 +36,7 @@ document.addEventListener('pointerdown', e => {
   const orb = e.target.closest(selector)
   if (!orb || e.button !== 0 || orb.hasAttribute('data-held')) return
   const area = orb.closest('section,.intro-cover')
+  if(area.id==='hero' && orb.closest('.mobile-art'))orb.getAnimations().forEach(a=>a.finish())
   const box = orb.getBoundingClientRect()
   const svg = orb.ownerSVGElement
   if (svg) svg.append(orb)
@@ -52,7 +53,7 @@ document.addEventListener('pointermove', e => {
   const {orb,area,svg,dx,dy} = drag
   const bounds = area.getBoundingClientRect()
   const box = orb.getBoundingClientRect()
-  if (area.classList.contains('intro-cover') && orb.dataset.node?.startsWith('208:')) {
+  if ((area.id==='hero'||area.classList.contains('intro-cover')) && orb.dataset.node?.startsWith('208:')) {
     const [cx,cy]=fitPhoneOrb(orb,orb.offsetParent.getBoundingClientRect(),phoneLimits(area),box,e.clientX-dx,e.clientY-dy)
     splash(drag,cx-bounds.left,cy-bounds.top,box.width/2)
     return

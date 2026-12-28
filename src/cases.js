@@ -40,6 +40,40 @@ function element(tag, parent, className, content) {
   return item
 }
 
+// x, y and width on a 300-unit mobile canvas. Height always comes
+// from the original Figma mask, including for the three inline players.
+const compositions = [
+  [[0,0,247],[112,110,188],[0,246,238],[196,339,96],[4,123,110]],
+  [[0,0,258],[58,137,242],[9,245,89]],
+  [[0,0,216],[72,113,228],[0,233,208],[92,342,208],[7,448,163]],
+  [[0,0,234],[76,126,224],[5,256,242],[194,363,94],[4,143,69],[232,21,65]],
+  [[38,0,262],[0,229,85]],
+  [[0,0,139],[151,31,149],[0,244,197],[207,278,91],[116,6,168]],
+  [[0,0,194],[208,15,85],[199,134,101]],
+  [[0,0,258],[70,148,230],[2,202,79]],
+  [[0,0,217],[76,119,224],[6,178,74],[16,250,242]],
+  [[107,0,193],[0,258,263],[4,60,98]],
+  [[0,0,245],[65,141,235],[4,248,260]],
+  [[0,0,278],[4,129,135],[146,98,154]],
+  [[77,0,223],[0,291,233]],
+  [[0,0,195],[83,168,217],[0,317,215],[64,421,236]],
+  [[0,0,192],[83,353,217],[196,64,104]]
+]
+function composeMedia(panel, index) {
+  const field = element('div', panel, 'case-composition')
+  let bottom = 0
+  panel.querySelectorAll('.case-media').forEach((box, i) => {
+    const [x,y,width] = compositions[index][i]
+    const [w,h] = box.style.getPropertyValue('--ratio').split('/').map(Number)
+    box.style.setProperty('--mx', x / 3 + '%')
+    box.style.setProperty('--my', y / 3 + '%')
+    box.style.setProperty('--mw', width / 3 + '%')
+    bottom = Math.max(bottom, y + width * h / w)
+    field.append(box)
+  })
+  field.style.aspectRatio = '300 / ' + bottom
+}
+
 export function openCase(index, trigger) {
   const data = details[index]
   if (active || !data) return false
@@ -57,29 +91,20 @@ export function openCase(index, trigger) {
   const panel = element('article', dialog, 'case-panel')
   panel.tabIndex = 0
   panel.innerHTML = data.html
-  // Start loading every layer now, including layers outside the initial zoom.
-  const images = [...dialog.querySelectorAll('img')]
-  for (const img of images) img.loading = 'eager'
-  const pending = images.filter(img => !img.complete)
-  if (pending.length) {
-    panel.classList.add('case-loading')
-    const thumb=trigger?.querySelector('img:not([src$=".svg"])')
-    const cover=thumb?.cloneNode()
-    if(cover){
-      cover.className='case-wait'
-      cover.removeAttribute('style')
-      panel.append(cover)
+  composeMedia(panel, index)
+  // Never gate the title and copy on a slower photo. Each image occupies
+  // its final slot from frame one, including on a cold mobile connection.
+  for (const img of dialog.querySelectorAll('img')) {
+    img.loading = 'eager'
+    img.decoding = 'async'
+    if (img.closest('.case-heading,.case-body,.case-dismiss')) img.fetchPriority = 'high'
+    if (!img.complete && img.closest('.case-media')) {
+      img.classList.add('case-pending')
+      const reveal = () => img.classList.remove('case-pending')
+      img.decode().then(reveal, reveal)
     }
-    const reveal = () => {
-      panel.classList.remove('case-loading')
-      cover?.remove()
-    }
-    const timeout = setTimeout(reveal, 1600)
-    Promise.allSettled(pending.map(img => img.decode())).then(() => {
-      clearTimeout(timeout)
-      reveal()
-    })
   }
+  warmed = null
   const text = panel.querySelector('.case-text')
   element('h3', text, 'case-hidden', data.title).id = 'case-title'
   element('p', text, 'case-paragraph', data.body)

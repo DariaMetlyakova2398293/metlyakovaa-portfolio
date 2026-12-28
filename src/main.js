@@ -1,4 +1,4 @@
-import './orbs.js'
+import {fitPhoneOrb} from './orbs.js'
 const hero=document.querySelector('#hero')
 const positions=[[134.5,298.5],[408.5,110.5],[744.5,332.5],[830.5,75.5],[1101.5,407.5],[1084.5,389.5],[761.5,314.5],[117.5,324.5],[408.5,585.5],[424.5,603.5],[426.5,127.5],[152.5,577.5]]
 for(const [index,[x,y]] of positions.entries()){
@@ -20,6 +20,16 @@ function mobile(){
  if(narrow.matches)hero.insertAdjacentHTML('beforeend','<div class="mobile-art" aria-hidden="true">'+mobileHero+'</div>')
 }
 mobile()
+const heroResize=new ResizeObserver(()=>{
+ const art=hero.querySelector('.mobile-art')
+ if(!art)return
+ const bounds=hero.getBoundingClientRect(),frame=art.getBoundingClientRect()
+ const limits={left:bounds.left+2,right:bounds.right-2,top:bounds.top+2,bottom:bounds.bottom-2}
+ for(const orb of art.querySelectorAll('.fig-ELLIPSE[data-placed]')){
+   fitPhoneOrb(orb,frame,limits,orb.getBoundingClientRect())
+ }
+})
+heroResize.observe(hero)
 narrow.addEventListener('change',mobile)
 // SVG restarts dash patterns at every moveto. Give each stroke its own
 // length and animate only the visible layout, in handwriting order.

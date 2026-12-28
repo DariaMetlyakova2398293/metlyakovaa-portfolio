@@ -17,14 +17,24 @@ export function mountGallery(openCase,available){
  root.setAttribute('aria-label','Кейсы')
  const phone=matchMedia('(max-width:639px)')
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
- let cards=[],locked=false,frame=0,step=0,position=0,stage,remake=false
+ let cards=[],locked=false,frame=0,step=0,position=-1,stage,remake=false
+ let w=0,h=0,inView=true,lastWidth=0,lastHeight=0
+ const observer=new IntersectionObserver(([entry])=>{
+   inView=entry.isIntersecting
+   if(inView)schedule()
+ },{rootMargin:'100% 0px'})
+ observer.observe(root)
  function setup(){
    if(locked){remake=true;return}
    root.classList.toggle('rest',quiet.matches)
    stage=document.createElement('div')
    stage.className='flight-stage'
    // Rewrite URLs before the parser can request full-resolution case files.
-   stage.innerHTML=(phone.matches?mobile:desktop)
+   // The two designs share the same 204:253 print. Use the full-size
+   // vector masters for both so the frame stays thin on narrow screens.
+   const split='<div data-gallery-field>'
+   const artwork=phone.matches?mobile.split(split)[0]+split+desktop.split(split)[1]:desktop
+   stage.innerHTML=artwork
      .replaceAll('loading="lazy"','loading="eager"')
      .replace(/src="([^"]+)"/g,(_,src)=>'src="'+(previews[src]||src)+'"')
    const title=document.createElement('div')
@@ -71,15 +81,21 @@ export function mountGallery(openCase,available){
        button.addEventListener('caseclosed',unlock,{once:true})
        if(openCase(id,button)===false)unlock()
      })
-     return {button,x,y}
+     return {button,x,y,hidden:false}
    })
+   lastWidth=lastHeight=0
    root.replaceChildren(stage)
    measure()
  }
  function measure(){
    if(locked)return
    if(quiet.matches){step=0;root.style.height='';return}
-   const w=stage.clientWidth,h=stage.clientHeight
+   w=stage.clientWidth
+   h=stage.clientHeight
+   if(w===lastWidth&&h===lastHeight){schedule();return}
+   lastWidth=w
+   lastHeight=h
+   position=-1
    const oldStep=step
    const offset=-root.getBoundingClientRect().top
    step=Math.round(Math.max(260,h*(phone.matches?.48:.42)))
@@ -92,29 +108,48 @@ export function mountGallery(openCase,available){
      button.style.width=width+'px'
      button.style.height=width*253/204+'px'
    }
+   if(frame)cancelAnimationFrame(frame)
    draw()
  }
  function draw(){
    frame=0
    if(locked||quiet.matches)return
    const top=root.getBoundingClientRect().top
-   const w=stage.clientWidth,h=stage.clientHeight
-   position=Math.min(cards.length-1,Math.max(0,-top/step))
+   const next=Math.min(cards.length-1,Math.max(0,-top/step))
+   if(position===next)return
+   position=next
+   const intro=1-smooth(position/1.35)
+   const drift=.022*Math.sin(position*1.6)
+   const rise=.018*Math.cos(position*1.3)
    for(let i=0;i<cards.length;i++){
-     const {button,x,y}=cards[i]
+     const card=cards[i]
+     const {button,x,y}=card
      const depth=i-position
-     if((depth>5.2||depth< -1.78)&&button.style.opacity==='0')continue
-     // Perspective division: w = 1 - z / 1000. Stop before the near plane.
-     const distance=Math.max(.24,1+depth*.425)
-     const alpha=smooth((5.2-depth)/2.3)*smooth((depth+1.78)/.65)
+     const alpha=smooth((5.2-depth)/2.3)*smooth((depth+1.78)/.65)*(i<4?1:1-intro)
+     if(!alpha){
+       if(!card.hidden){
+         button.style.opacity=0
+         button.style.pointerEvents='none'
+         button.removeAttribute('data-near')
+         button.style.willChange=''
+         card.hidden=true
+       }
+       continue
+     }
+     if(card.hidden||!button.style.willChange)button.style.willChange='transform, opacity'
+     card.hidden=false
+     // A matched pair on each side starts on one plane. Blend into
+     // successive depths without changing the physical size of a print.
+     const distance=Math.max(.24,1+.19*intro+depth*.425*(1-intro))
      const lateral=phone.matches?Math.sign(x)*(.23+(Math.abs(x)-.235)*.55):x
      const elevation=phone.matches?Math.sign(y)*(.18+(Math.abs(y)-.13)*.5):y
      // Steer near works past the sides, leaving the title clear.
      const pass=Math.sign(x)*(phone.matches?.28:.12)*smooth(-depth/1.55)
      const settle=i===cards.length-1 ? smooth((position-i+1.6)/1.6) : 0
-     const drift=.022*Math.sin(position*1.6)
-     const px=(lateral+drift+pass)*(1-settle)
-     const py=(elevation+.018*Math.cos(position*1.3))*(1-settle)
+     const startX=Math.sign(x)*(phone.matches?.245:.166)
+     const startY=.048+Math.sign(y)*Math.max(.175,Math.min(w*(phone.matches?.435:.236),h*.326)*.62/h+.017)
+     const px=(startX*intro+(lateral+drift)*(1-intro)+pass)*(1-settle)
+     const py=(startY*intro+(elevation+rise)*(1-intro))*(1-settle)
      button.style.transform='translate3d(calc(-50% + '+w*px+'px),calc(-50% + '+h*py+'px),'+1000*(1-distance)+'px)'
      button.style.opacity=alpha
      const hit=alpha>.5?'auto':'none'
@@ -124,7 +159,7 @@ export function mountGallery(openCase,available){
 
    }
  }
- function schedule(){if(!frame&&!locked&&!quiet.matches)frame=requestAnimationFrame(draw)}
+ function schedule(){if(inView&&!frame&&!locked&&!quiet.matches)frame=requestAnimationFrame(draw)}
  phone.addEventListener('change',setup)
  quiet.addEventListener('change',setup)
  window.addEventListener('resize',measure)
