@@ -29,8 +29,7 @@
 .sec-art > a:active > svg { filter:brightness(1.45) }
 .sec-cut { display:block; position:absolute; inset:0 }
 @media (prefers-reduced-motion:no-preference) {
-  #about:not(.sec-landed) .sec-drop { visibility:hidden }
-  #about.sec-landed .sec-drop { animation:sec-fall .69s cubic-bezier(.27,.12,.25,1) backwards }
+  #about.sec-running .sec-drop { will-change:translate }
   .sec-photo { animation:sec-depth 8.6s ease-in-out var(--phase) infinite paused }
   .sec-cut { animation:sec-sway var(--cycle) ease-in-out var(--offset) infinite paused }
   .sec-running .sec-photo, .sec-running .sec-cut { animation-play-state:running }
@@ -81,15 +80,3 @@
 
 #contacts .sec-await { opacity:0; pointer-events:none }
 #contacts .sec-await .sec-orb { pointer-events:none }
-
-.sec-drop-trigger { position:absolute; inset:34% 0 0; pointer-events:none }
-@keyframes sec-fall {
-  from { translate:0 -67vw }
-  to { translate:0 0 }
-}
-@media(min-width:640px) {
-  @keyframes sec-fall {
-    from { translate:0 -35vw }
-    to { translate:0 0 }
-  }
-}

@@ -50,6 +50,13 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => {
   const drag = active.get(e.pointerId)
   if (!drag) return
+  drag.point=e
+  if(!drag.frame)drag.frame=requestAnimationFrame(()=>move(drag))
+})
+function move(drag){
+  drag.frame=0
+  const e=drag.point
+  if(!drag.orb.isConnected)return
   const {orb,area,svg,dx,dy} = drag
   const bounds = area.getBoundingClientRect()
   const box = orb.getBoundingClientRect()
@@ -71,10 +78,14 @@ document.addEventListener('pointermove', e => {
     orb.style.left = 100*(bounds.left+x-frame.left)/frame.width+'%'
     orb.style.top = 100*(bounds.top+y-frame.top)/frame.height+'%'
   }
-})
+}
 function release(e) {
   const drag = active.get(e.pointerId)
   if (!drag) return
+  if(drag.frame){
+    cancelAnimationFrame(drag.frame)
+    move(drag)
+  }
   delete drag.orb.dataset.held
   active.delete(e.pointerId)
 }
@@ -95,7 +106,7 @@ function splash(drag,x,y,r){
   if(reduced.matches)return
   const dx=x-drag.x,dy=y-drag.y,d=Math.hypot(dx,dy)
   if(d<Math.max(3,r*.28))return
-  const count=Math.min(6,Math.ceil(d/Math.max(5,r*.5)))
+  const count=Math.min(4,Math.ceil(d/Math.max(5,r*.5)))
   for(let i=0;i<count;i++){
     const t=(i+Math.random())/count
     const spread=(Math.random()-.5)*r*2.35
@@ -104,7 +115,7 @@ function splash(drag,x,y,r){
     drop.className='paint-drop'
     const left=drag.x+t*dx-dy/d*spread,top=drag.y+t*dy+dx/d*spread
     drop.style.cssText='left:'+left+'px;top:'+top+'px;width:'+size+'px;height:'+size*(1+Math.random()*.55)+'px;background:'+drag.color+';rotate:'+(Math.atan2(dy,dx)-Math.PI/2)+'rad'
-    if(wet.size>=84){const first=wet.values().next().value;wet.delete(first);first.cancel()}
+    if(wet.size>=48){const first=wet.values().next().value;wet.delete(first);first.cancel()}
     if(drag.area.id==="blog")drag.area.querySelector(".sec-blog-heading").before(drop)
     else drag.area.append(drop)
     const anim=drop.animate([{opacity:.68,scale:'.65'},{opacity:.56,scale:1,offset:.12},{opacity:0,scale:'.92'}],{duration:600+Math.random()*600,easing:'ease-out'})

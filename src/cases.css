@@ -157,6 +157,4 @@ html.case-gutter { scrollbar-gutter:stable }
   .case-dialog::backdrop { transition:opacity 150ms ease }
   @starting-style { .case-dialog::backdrop { opacity:0 } }
   .case-dialog.case-closing::backdrop { opacity:0 }
-  .case-media img { transition:opacity 110ms ease-out }
-  .case-media img.case-pending { opacity:0 !important; transition:none }
 }

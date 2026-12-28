@@ -1,36 +1,119 @@
+import compact from './case-assets/compact/paths.js'
 import details from './case-assets/details.js'
 const films = new Map([[5, 'alfa-8-march'], [6, 'sber-incassator'], [14, 'blog']])
 export const availableCases = Object.freeze([...details.keys()])
 let active = false
 
-// Prepare just the pointed-at case, without attaching video sources.
-let warmed
-function warmImages(event) {
-  const button = event.target.closest?.('button[data-case]')
-  if (!button || active || button.disabled || warmed?.button === button) return
-  const data = details[Number(button.dataset.case)]
-  if (!data) return
+// Templates stay inert. Only a selected or nearby print gets a live, decoded panel.
+const templates = new Map()
+const prepared = new Map()
+function structure(index) {
+  if (templates.has(index)) return templates.get(index)
+  const data = details[index]
   const template = document.createElement('template')
-  template.innerHTML = data.html
-  const images = [...template.content.querySelectorAll('img')].map(source => {
-    const img = new Image()
-    img.src = source.getAttribute('src')
-    img.decode().catch(() => {})
-    return img
-  })
-  warmed = {button,images}
+  template.innerHTML = '<article class="case-panel" tabindex="0">' +
+    data.html.replace(/src="([^"]+)"/g, (_,src) => 'src="' + (compact[src] || src) + '"') + '</article>'
+  const panel = template.content.firstElementChild
+  composeMedia(panel,index)
+  const text = panel.querySelector('.case-text')
+  element('h3',text,'case-hidden',data.title).id = 'case-title'
+  element('p',text,'case-paragraph',data.body)
+  for (const img of panel.querySelectorAll('img')) {
+    img.loading = 'eager'
+    img.decoding = 'async'
+  }
+  templates.set(index,panel)
+  return panel
 }
-// Passing prints under a stationary mouse must not start 15 detail downloads.
-for (const type of ['focusin','pointerdown']) document.addEventListener(type,warmImages)
-let hover
-document.addEventListener('pointerover',event=>{
-  clearTimeout(hover)
-  const button=event.target.closest?.('button[data-case]')
-  if(button && event.pointerType==='mouse')hover=setTimeout(()=>{
-    if(button.matches(':hover'))warmImages(event)
-  },120)
-})
 
+const original = Object.fromEntries(Object.entries(compact).map(([a,b])=>[b,a]))
+function prepare(index, priority = 'low') {
+  let slot = prepared.get(index)
+  if (slot) {
+    if (priority === 'high') for (const img of slot.images) img.fetchPriority = 'high'
+    return slot
+  }
+  const panel = document.importNode(structure(index),true)
+  const icon = new Image()
+  icon.src = './src/case-assets/samokot/close.svg'
+  const images = [icon,...panel.querySelectorAll('img')]
+  const video = panel.querySelector('video')
+  if (video) {
+    const poster = new Image()
+    poster.src = './src/case-assets/' + films.get(index) + '.jpg'
+    video.poster = poster.src
+    images.push(poster)
+  }
+  slot = {panel,icon,images}
+  prepared.set(index,slot)
+  if (prepared.size > 6) prepared.delete(prepared.keys().next().value)
+  slot.ready = Promise.allSettled(images.map(async img => {
+    img.fetchPriority = priority
+    try { await img.decode() }
+    catch {
+      const fallback = original[img.getAttribute('src')]
+      if (fallback && !img.naturalWidth) {
+        img.src = fallback
+        await img.decode()
+      }
+    }
+  })).then(()=>{slot.decoded = true})
+  return slot
+}
+
+function watchGallery() {
+  const gallery = document.getElementById('gallery')
+  if (!gallery) return
+  let nearby = false, queued = false, running = 0
+  // Coalesce mutations within one frame. A moving camera must not keep
+  // resetting a debounce timer and starve preparation of the next print.
+  function schedule() {
+    if (!nearby || active || queued) return
+    queued = true
+    requestAnimationFrame(next)
+  }
+  function next() {
+    queued = false
+    if (!nearby || active) return
+    const buttons = [...gallery.querySelectorAll('button[data-case]')]
+    const center = Math.max(0,buttons.findIndex(b=>b.hasAttribute('data-near')))
+    const targets = [center,center+1,center-1,center+2,center+3,center-2,center-3]
+      .map(i=>Number(buttons[i]?.dataset.case)).filter(i=>details[i]).slice(0,4)
+    for (const id of targets) {
+      if (running >= 2) break
+      if (prepared.has(id)) continue
+      running++
+      prepare(id).ready.finally(()=>{
+        running--
+        schedule()
+      })
+    }
+  }
+  const io = new IntersectionObserver(([entry])=>{
+    nearby = entry.isIntersecting
+    if (nearby) {
+      for (const i of availableCases) structure(i)
+      schedule()
+    }
+  },{rootMargin:'300% 0px'})
+  io.observe(gallery)
+  new MutationObserver(schedule).observe(gallery,{subtree:true,childList:true,attributes:true,attributeFilter:['data-near']})
+  gallery.addEventListener('caseclosed',schedule,true)
+  const warm = event => {
+    const button = event.target.closest('button[data-case]')
+    if (button && !active && !button.disabled) prepare(Number(button.dataset.case),'high')
+  }
+  for (const type of ['pointerdown','focusin']) gallery.addEventListener(type,warm)
+}
+const intro = document.querySelector('.intro-cover')
+if (intro) {
+  const wait = new MutationObserver(()=>{
+    if (intro.isConnected) return
+    wait.disconnect()
+    watchGallery()
+  })
+  wait.observe(intro.parentNode,{childList:true})
+} else queueMicrotask(watchGallery)
 
 function element(tag, parent, className, content) {
   const item = document.createElement(tag)
@@ -79,40 +162,37 @@ export function openCase(index, trigger) {
   if (active || !data) return false
   active = true
 
+  const slot = prepare(index,'high')
+  prepared.delete(index)
+  const show = () => {
+    trigger?.removeAttribute('aria-busy')
+    showCase(index,trigger,slot)
+  }
+  if (slot.decoded) show()
+  else {
+    trigger?.setAttribute('aria-busy','true')
+    slot.ready.then(show)
+  }
+  return true
+}
+
+function showCase(index,trigger,{panel,icon}) {
+  const data = details[index]
   const dialog = element('dialog', document.body, 'case-dialog')
   dialog.setAttribute('aria-labelledby', 'case-title')
   const close = element('button', dialog, 'case-dismiss')
   close.type = 'button'
   close.autofocus = true
   close.setAttribute('aria-label', 'Закрыть кейс')
-  const icon = element('img', close, 'case-icon')
   icon.alt = ''
-  icon.src = './src/case-assets/samokot/close.svg'
-  const panel = element('article', dialog, 'case-panel')
-  panel.tabIndex = 0
-  panel.innerHTML = data.html
-  composeMedia(panel, index)
-  // Never gate the title and copy on a slower photo. Each image occupies
-  // its final slot from frame one, including on a cold mobile connection.
-  for (const img of dialog.querySelectorAll('img')) {
-    img.loading = 'eager'
-    img.decoding = 'async'
-    if (img.closest('.case-heading,.case-body,.case-dismiss')) img.fetchPriority = 'high'
-    if (!img.complete && img.closest('.case-media')) {
-      img.classList.add('case-pending')
-      const reveal = () => img.classList.remove('case-pending')
-      img.decode().then(reveal, reveal)
-    }
-  }
-  warmed = null
-  const text = panel.querySelector('.case-text')
-  element('h3', text, 'case-hidden', data.title).id = 'case-title'
-  element('p', text, 'case-paragraph', data.body)
+  icon.className = 'case-icon'
+  close.append(icon)
+  dialog.append(panel)
   const player = panel.querySelector('video')
   if (player && films.has(index)) {
-    player.src = './media/' + films.get(index) + '.mp4'
+    player.preload = 'none'
     player.setAttribute('aria-label', data.title)
-    installPlayer(player)
+    installPlayer(player, films.get(index))
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const previews = installPreviews(dialog, panel, motion)
@@ -261,7 +341,7 @@ function installPreviews(dialog, panel, motion) {
 }
 
 // Keep playback inside the card on browsers that ignore controlsList.
-function installPlayer(video) {
+function installPlayer(video, film) {
   video.controls = false
   video.playsInline = true
   video.disablePictureInPicture = true
@@ -282,6 +362,7 @@ function installPlayer(video) {
     audio.classList.toggle('muted',video.muted)
   }
   function toggle() {
+    if (!video.hasAttribute('src')) video.src = './media/' + film + '.mp4'
     if (video.paused) video.play().catch(state)
     else video.pause()
   }

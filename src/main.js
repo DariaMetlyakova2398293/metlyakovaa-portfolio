@@ -12,8 +12,7 @@ for(const [index,[x,y]] of positions.entries()){
  hero.querySelector('.dots').append(dot)
 }
 import {mobileHero} from './mobile.js'
-import {mountSections} from './sections.js'
-mountSections()
+const sections=import('./sections.js')
 const narrow=matchMedia('(max-width:639px)')
 function mobile(){
  hero.querySelector('.mobile-art')?.remove()
@@ -114,13 +113,16 @@ function writeName(){
 }
 import {loadIntro} from './loader.js'
 hero.classList.add('loading')
-loadIntro().finally(()=>{
+await loadIntro().finally(()=>{
  writeName()
  hero.classList.remove('loading')
 })
-import {openCase,availableCases} from './cases.js'
+const {mountSections}=await sections
+mountSections()
+const cases=import('./cases.js')
 const version=new URLSearchParams(location.search).get('gallery')
 const {mountGallery}=await (version==='experimental'?import('./experimental.js'):version==='classic'?import('./gallery.js'):version==='infinite'?import('./infinite.js'):import('./flight.js'))
+const {openCase,availableCases}=await cases
 mountGallery(openCase,availableCases)
 
 if(location.hash==='#gallery')document.getElementById('gallery').scrollIntoView()

@@ -15,7 +15,7 @@ body{margin:0}
 }
 #hero .mobile-art{display:none}
 @media(max-width:639px){
-#hero{aspect-ratio:320/486;background:#121212}
+#hero{background:#121212}
 #hero .mobile-art{display:block;position:absolute;inset:0}
 #hero .texture,#hero .dots{display:none}
 #hero h1,#hero .copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -32,16 +32,31 @@ main{isolation:isolate}
 #hero .hero-plate{position:absolute;inset:0;height:100%}
 @media(max-width:639px){
  #hero{
-  aspect-ratio:auto;height:100vh;height:100dvh;
+  /* The small viewport is the fallback while the address bar is visible. */
+  --screen:100vh;
+  --art-width:min(100vw,calc(var(--screen) * 320 / 486));
+  --art-height:calc(var(--art-width) * 486 / 320);
+  --spread:clamp(0px,calc((var(--screen) - var(--art-height)) * .2),16vw);
+  aspect-ratio:auto;height:var(--screen);
   --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
   --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)
  }
+ @supports(height:100svh){#hero{--screen:100svh}}
+ @supports(height:100dvh){#hero{--screen:100dvh}}
  #hero .mobile-art{
-  width:min(100%,65.8436214dvh);height:auto;aspect-ratio:320/486;margin:auto
+  width:var(--art-width);height:var(--art-height);margin:auto
+ }
+ /* The artwork stays at its original proportions. Move unplaced orbs
+    together with their text, leaving dragged positions to fitPhoneOrb. */
+ #hero .mobile-art>:is(.fig-VECTOR,.fig-ELLIPSE:not([data-placed])){
+  margin-top:calc(-1 * var(--spread))
+ }
+ #hero .mobile-art>:is(.fig-FRAME,[data-node="208:437"],[data-node="208:438"],[data-node="208:439"],[data-node="208:440"]):not([data-placed]){
+  margin-top:var(--spread)
  }
  #hero .mobile-art>[data-node="208:395"]{
   left:50%!important;top:50%!important;
-  width:max(156.5625%,100dvh)!important;height:max(139.50618%,100vw)!important;
+  width:max(156.5625%,var(--screen))!important;height:max(139.50618%,100vw)!important;
   transform-origin:center!important;transform:translate(-50%,-50%) rotate(-90deg)!important
  }
  #hero .mobile-art .fig-ELLIPSE{height:auto!important;aspect-ratio:1;overflow:visible}

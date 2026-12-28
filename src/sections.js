@@ -202,7 +202,8 @@ function draw(section,i) {
   section.innerHTML = `<div class="sec-copy">${copies[i]}</div>` + (layers ?
     layers.map(([node,file,x,y,w,h,angle,cls],j) => {
       const style = position(x,y,w,h,width,height) + `;rotate:${angle}deg;--phase:${-j*.57}s`
-      const content = file ? `<img alt="" src="${assets}${file}" loading="lazy" decoding="async" draggable="false">` : ''
+      const attr = file.endsWith('.png') ? 'data-source' : 'src'
+      const content = file ? `<img alt="" ${attr}="${assets}${file}" loading="lazy" decoding="async" draggable="false">` : ''
       return `<div aria-hidden="true" class="sec-item ${cls}" data-layer="${node}" style="${style}">${content}</div>`
     }).join('') : contacts(mobile))
 }
@@ -710,27 +711,63 @@ export function mountSections() {
       }
     }
   },{rootMargin:`0px 0px -${Math.round(innerHeight*.12)}px 0px`})
-  // A fixed trigger keeps the moving, angled graphic out of the intersection
-  // calculation. Once visible, the compositor completes the fall independently.
+  // Read geometry on layout changes only. Scroll position alone determines
+  // the offset, including on reverse scroll and after history restoration.
   const about = nodes[0]
-  const dropObserver = new IntersectionObserver(entries=>{
-    for(const entry of entries) {
-      if (!entry.target.isConnected || !entry.isIntersecting) continue
-      dropObserver.unobserve(entry.target)
-      about.classList.add('sec-landed')
+  let drop, landing, distance, lastOffset, pendingFrame
+  function moveDrop() {
+    pendingFrame = 0
+    const offset = quiet.matches ? 0 : Math.min(distance, Math.max(0, landing-scrollY))
+    if (offset === lastOffset) return
+    drop.style.translate = offset ? '0 '+(-offset)+'px' : 'none'
+    lastOffset = offset
+  }
+  function measureDrop() {
+    const rect = about.getBoundingClientRect()
+    distance = rect.height
+    landing = rect.top + scrollY + distance*.56 - innerHeight*.78
+    if (pendingFrame) cancelAnimationFrame(pendingFrame)
+    moveDrop()
+  }
+  const layout = new ResizeObserver(measureDrop)
+  layout.observe(about)
+  const hero = document.getElementById('hero')
+  if (hero) layout.observe(hero)
+  addEventListener('resize',measureDrop)
+  addEventListener('pageshow',measureDrop)
+  quiet.addEventListener('change',measureDrop)
+  addEventListener('scroll',()=>{
+    if (!pendingFrame && !quiet.matches && (lastOffset || scrollY < landing)) {
+      pendingFrame = requestAnimationFrame(moveDrop)
     }
-  })
+  },{passive:true})
+
+  // Withhold the actual raster URLs until both the intro and the proximity
+  // check have completed. Browser-native lazy loading alone fetches too early.
   const warmup = new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries) {
       if(!isIntersecting) continue
       warmup.unobserve(target)
-      const image = target.querySelector('.sec-item img')
-      if (image) {
+      for(const image of target.querySelectorAll('img[data-source]')) {
         image.loading='eager'
-        image.decode().catch(()=>{})
+        image.src=image.dataset.source
+        image.removeAttribute('data-source')
       }
     }
-  },{rootMargin:'1800px 0px'})
+  },{rootMargin:'680px 0px'})
+  function observeImages() {
+    for(const section of nodes.slice(0,4)) warmup.observe(section)
+  }
+  let intro = document.querySelector('.intro-cover')
+  if(intro) {
+    const removal = new MutationObserver(()=>{
+      if(intro.isConnected) return
+      removal.disconnect()
+      intro = null
+      observeImages()
+    })
+    removal.observe(intro.parentNode,{childList:true})
+  }
   let renderedMobile
   const render = () => {
     if(renderedMobile === compact.matches) return
@@ -739,16 +776,12 @@ export function mountSections() {
     if(nodes[3].classList.contains('sec-turn')) nodes[3].classList.add('sec-settled')
     nodes[3].classList.remove('sec-turn')
     clearContacts?.()
-    dropObserver.disconnect()
+    warmup.disconnect()
     nodes.forEach(draw)
-    for (const section of [about,nodes[2],nodes[3]]) warmup.observe(section)
-    if (!about.classList.contains('sec-landed')) {
-      const trigger = document.createElement('span')
-      trigger.className = 'sec-drop-trigger'
-      trigger.setAttribute('aria-hidden','true')
-      about.append(trigger)
-      dropObserver.observe(trigger)
-    }
+    drop = about.querySelector('.sec-drop')
+    lastOffset = undefined
+    measureDrop()
+    if(!intro?.isConnected) observeImages()
     clearContacts = prepareContacts(nodes[4])
     if (!blogStarted && !quiet.matches) {
       blog.classList.add('sec-blog-pending','sec-blog-wait')
