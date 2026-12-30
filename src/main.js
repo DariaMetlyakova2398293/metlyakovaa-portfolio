@@ -142,11 +142,11 @@ await loadIntro().finally(()=>{
  writeName()
  hero.classList.remove('loading')
 })
-const {mountSections}=await import('./sections.js')
+const {mountSections}=await import('./sections.js?headings=2')
 mountSections()
 const cases=import('./cases.js')
 const version=new URLSearchParams(location.search).get('gallery')
-const {mountGallery}=await (version==='experimental'?import('./experimental.js'):version==='classic'?import('./gallery.js'):version==='infinite'?import('./infinite.js'):import('./flight.js'))
+const {mountGallery}=await (version==='experimental'?import('./experimental.js'):version==='classic'?import('./gallery.js'):version==='infinite'?import('./infinite.js'):import('./flight.js?headings=2'))
 const {openCase,availableCases}=await cases
 mountGallery(openCase,availableCases)
 

@@ -82,6 +82,7 @@ export function mountGallery(openCase,available){
      '<div class="flight-decor tall-art">'+portrait+'</div>'+split+prints
    // The original border layers in all 15 frames are byte-identical.
    stage.innerHTML=artwork
+     .replace(/fig\/(?:169-2780|208-334)\.svg/g,'section-assets/heading-cases.svg')
      .replace(/169-(?:2790|2794|2799|2803|2807|2812|2817|2822|2827|2832|2837|2842|2847|2851)\.svg/g,'169-2785.svg')
      .replace(/169-(?:2791|2795|2800|2804|2808|2813|2818|2823|2828|2833|2838|2843|2848|2852)\.svg/g,'169-2786.svg')
      .replaceAll('loading="lazy"','loading="eager"')
