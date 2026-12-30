@@ -21,6 +21,23 @@
   position:absolute; pointer-events:none; top:var(--flight-top); left:50%; transform:translateX(-50%);
   width:min(100%,calc(var(--flight-height)*.92)); aspect-ratio:1200/1173; z-index:20;
 }
+/* The master title is 247 high, with a 30-unit inset in its 1173-unit frame.
+   Keep the ink above the incoming prints, even at shallow aspect ratios. */
+@media (orientation:landscape) and (min-height:560px){
+  .flight-decor.wide-art>span>img{object-fit:contain}
+  .wide-art .flight-title{
+    width:min(109%,calc(var(--flight-height)*1.10),2091px);
+    top:calc(var(--flight-top) + var(--flight-height)*.015);
+    transform:translate(-50%,calc(-100% * 30 / 1173));
+  }
+}
+/* Baked ±5/255 grain around #281ce3, on the paper layer alone. */
+@media (max-width:640px), (pointer:coarse) and (max-height:559px){
+  .flight-decor>.fig-ROUNDED_RECTANGLE{
+    background-image:url(./gallery-assets/blue-grain.png);
+    background-size:191.5px 189.5px;
+  }
+}
 #gallery.flight [data-gallery-field]{position:absolute;inset:0;}
 #gallery.flight:not(.rest) [data-gallery-field]{
   inset:var(--flight-top) var(--flight-side) var(--flight-bottom);
