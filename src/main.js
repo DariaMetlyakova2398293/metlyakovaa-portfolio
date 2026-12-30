@@ -14,7 +14,18 @@ for(const [index,[x,y]] of positions.entries()){
 import {mobileHero} from './mobile.js'
 
 const narrow=matchMedia('(max-width:639px)')
+// Safari can paint page content behind the translucent toolbar outside
+// its dynamic viewport. Use the physical CSS screen only on full-width
+// portrait phones. Don't expand a small desktop window to monitor height.
+function phoneHeight(){
+ const fullPhone=narrow.matches && matchMedia('(pointer:coarse) and (orientation:portrait)').matches
+   && Math.abs(screen.width-innerWidth)<2
+ const height=fullPhone ? screen.height+'px' : ''
+ if(hero.style.getPropertyValue('--phone-height')!==height)hero.style.setProperty('--phone-height',height)
+}
+addEventListener('resize',phoneHeight,{passive:true})
 function mobile(){
+ phoneHeight()
  if(!narrow.matches){
    for(const img of hero.querySelectorAll('.copy [data-src]'))img.src=img.dataset.src
    const vector=hero.querySelector('h1 image')

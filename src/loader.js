@@ -74,8 +74,6 @@ export async function loadIntro() {
       vector.src=title.href.baseVal
       images.push(vector)
     }
-    // Count actual load and decode milestones, sharing one task per URL.
-    // No minimum display duration or independent progress timer.
     if(!mobile){
       for(const src of ['169-2952','169-2953']){
         const dot=new Image()
@@ -84,9 +82,8 @@ export async function loadIntro() {
       }
     }
     const unique=[...new Map(images.map(img=>[img.src,img])).values()]
-    let completed=0
-    const advance=()=>display(Math.max(1,Math.floor(100*++completed/(2*unique.length))))
-    await Promise.all(unique.map(async img=>{
+    let ready=false
+    const decoded=Promise.all(unique.map(async img=>{
       if(!img.complete)await new Promise(resolve=>{
         const settle=()=>{
           img.removeEventListener('load',settle)
@@ -96,14 +93,30 @@ export async function loadIntro() {
         img.addEventListener('load',settle)
         img.addEventListener('error',settle)
       })
-      advance()
       try{await img.decode()}catch{
         // A failed decode must not strand the page behind the cover.
         if(!img.naturalWidth)console.warn('Missing initial artwork',img.src)
       }
-      advance()
-    }))
-    display(100)
+    })).then(()=>{ready=true})
+    // Never skip a numeral on a dropped frame. Slow down near the end
+    // if the artwork still needs decoding. Keep 100 visible for a beat.
+    await new Promise(resolve=>{
+      let start, last, progress=1
+      function frame(now){
+        start??=now
+        const elapsed=Math.max(0,Math.min(32,now-(last??now)))
+        last=now
+        const rate=ready ? 1 : Math.min(1,(100-progress)/20)
+        progress=Math.min(progress+elapsed*rate/20,ready?100:99)
+        const next=Math.min(previous+1,Math.floor(progress))
+        display(next)
+        if(next===100 && now-start>=2000)resolve()
+        else requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    })
+    await decoded
+    await new Promise(resolve=>setTimeout(resolve,90))
   } finally {
     keepInside.disconnect()
     if (viewport) {

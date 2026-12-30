@@ -554,14 +554,58 @@ function sectionAnimation(element,frames,timing) {
   return animation
 }
 
+// Each visible glyph consumes one slot. Spaces and line breaks are
+// already present in Figma coordinates. Clip the brush so a wide stroke
+// cannot expose the following character (especially a short hyphen).
+function brushPaths(bounds,text) {
+  const chars=Array.from(text.replace(/\s/gu,'').replace(/[‐‑‒–—−]/gu,'-'))
+  return bounds.map(([x,y,r,b],i)=>{
+    const d=pen[chars[i]] || pen['-']
+    return `<svg x="${x}" y="${y}" width="${r-x}" height="${b-y}" viewBox="0 0 10 10"
+      preserveAspectRatio="none" overflow="hidden"><path d="${d}" visibility="hidden"/></svg>`
+  }).join('')
+}
+
 async function drawStrokes(mask) {
-  const animations = Array.from(mask.querySelectorAll('path'), (path,i)=>
-    sectionAnimation(path,[
-      {strokeDashoffset:1,opacity:0},
-      {strokeDashoffset:.99,opacity:1,offset:.01},
-      {strokeDashoffset:0,opacity:1}
-    ],{duration:76,delay:i*30,fill:'backwards'}))
-  await waitForMotion(animations.at(-1))
+  const paths=Array.from(mask.querySelectorAll('path'))
+  // Measure the short brush paths once. Avoid normalized dash lengths
+  // on compound paths, which restart the dash pattern at each moveto.
+  const lengths=paths.map(path=>path.getTotalLength())
+  const step=30, sweep=55
+  const clock=sectionAnimation(mask,[{opacity:1},{opacity:1}],{
+    duration:(paths.length-1)*step+sweep
+  })
+  let first=0,frame
+  function paint(){
+    if(!mask.isConnected){clock.cancel();return}
+    const time=clock.currentTime || 0
+    for(let i=first;i<paths.length && time>=i*step;i++){
+      const path=paths[i]
+      const progress=Math.min(1,(time-i*step)/sweep)
+      if(progress===1){
+        // Finish the entire vector inside its own box before moving on.
+        path.setAttribute('d','M0 5H10')
+        path.setAttribute('stroke-width','11')
+        path.removeAttribute('stroke-dasharray')
+        first=i+1
+      }else{
+        path.setAttribute('stroke-dasharray',lengths[i]*progress+' '+(lengths[i]+1))
+      }
+      path.setAttribute('visibility','visible')
+    }
+    frame=requestAnimationFrame(paint)
+  }
+  const section=mask.closest('section')
+  function syncPainting(){
+    cancelAnimationFrame(frame)
+    if(section.classList.contains('sec-running'))frame=requestAnimationFrame(paint)
+  }
+  const visibility=new MutationObserver(syncPainting)
+  visibility.observe(section,{attributes:true,attributeFilter:['class']})
+  syncPainting()
+  await waitForMotion(clock)
+  visibility.disconnect()
+  cancelAnimationFrame(frame)
 }
 
 async function writeBlog(blog) {
@@ -572,13 +616,10 @@ async function writeBlog(blog) {
   if (!title.isConnected || quiet.matches) return
   const phone = compact.matches
   const [width,height] = phone ? [266,75] : [915,187]
-  const strokes = blogBounds[Number(phone)].map(([x,y,r,b],i)=>
-    `<path transform="translate(${x} ${y}) scale(${(r-x)/10} ${(b-y)/10})"
-      d="${pen[blogChars[i]]}" pathLength="1" stroke-dasharray="1 1"/>`
-  )
+  const strokes = brushPaths(blogBounds[Number(phone)],blogChars)
   title.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
     <mask maskUnits="userSpaceOnUse" id="blog-brush" x="0" y="0" width="${width}" height="${height}">
-      <g fill="none" stroke="white" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">${strokes.join('')}</g>
+      <g fill="none" stroke="white" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">${strokes}</g>
     </mask>
     <image width="${width}" height="${height}" preserveAspectRatio="none" href="${original.src}" mask="url(#blog-brush)"/>
   </svg>`)
@@ -644,14 +685,10 @@ function prepareContacts(section) {
     current.delete(animation)
   }
   async function run() {
-    const chars = invitation.replace(/\s/g,'')
-    const strokes = contactBounds[Number(compact.matches)].map(([x,y,r,b],i)=>
-      `<path transform="translate(${x} ${y}) scale(${(r-x)/10} ${(b-y)/10})"
-        d="${pen[chars[i]]}" pathLength="1" stroke-dasharray="1 1"/>`
-    )
+    const strokes = brushPaths(contactBounds[Number(compact.matches)],invitation)
     svg.insertAdjacentHTML('beforeend',`<mask id="contact-brush" maskUnits="userSpaceOnUse"
       x="0" y="0" width="${svg.viewBox.baseVal.width}" height="${svg.viewBox.baseVal.height}">
-      <g fill="none" stroke="white" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">${strokes.join('')}</g>
+      <g fill="none" stroke="white" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">${strokes}</g>
     </mask>`)
     const mask = svg.querySelector('#contact-brush')
     title.setAttribute('mask','url(#contact-brush)')
@@ -739,9 +776,14 @@ export function mountSections() {
   // Read geometry on layout changes only. Scroll position alone determines
   // the offset, including on reverse scroll and after history restoration.
   const about = nodes[0]
+  const nativeDrop = CSS.supports('animation-timeline:scroll(root block)') &&
+    CSS.supports('animation-range:0px 100px')
   let drop, landing, distance, lastOffset
   function moveDrop() {
-    const offset = quiet.matches ? 0 : Math.min(distance, Math.max(0, landing-scrollY))
+    // At 1:1, the page scroll cancels the translation on screen. On a
+    // phone the extra unit of travel makes the sign visibly descend.
+    const speed = compact.matches ? 2 : 1
+    const offset = quiet.matches ? 0 : Math.min(distance, Math.max(0, (landing-scrollY)*speed))
     if (offset === lastOffset) return
     drop.style.translate = offset ? '0 '+(-offset)+'px' : 'none'
     lastOffset = offset
@@ -749,19 +791,28 @@ export function mountSections() {
   function measureDrop() {
     const rect = about.getBoundingClientRect()
     distance = rect.height
-    landing = rect.top + scrollY + distance*.56 - innerHeight*.78
+    // Use the stable height of the phone hero. Safari's toolbar can resize
+    // the visual viewport multiple times during a single gesture.
+    const height = compact.matches && hero ? hero.offsetHeight : innerHeight
+    landing = rect.top + scrollY + distance*.56 - height*.78
+    if (compact.matches && nativeDrop) {
+      drop.style.setProperty('--drop-start', (landing-distance/2)+'px')
+      drop.style.setProperty('--drop-end', landing+'px')
+      drop.style.setProperty('--drop-y', -distance+'px')
+      return
+    }
     moveDrop()
   }
   const layout = new ResizeObserver(measureDrop)
   layout.observe(about)
   const hero = document.getElementById('hero')
   if (hero) layout.observe(hero)
-  addEventListener('resize',measureDrop)
+  addEventListener('resize',()=>{ if(!compact.matches) measureDrop() })
   addEventListener('pageshow',measureDrop)
   quiet.addEventListener('change',measureDrop)
-  addEventListener('scroll',()=>{
+  function followDrop(){
     if (!quiet.matches && (lastOffset || scrollY < landing)) moveDrop()
-  },{passive:true})
+  }
 
   // Withhold the actual raster URLs until both the intro and the proximity
   // check have completed. Browser-native lazy loading alone fetches too early.
@@ -807,6 +858,8 @@ export function mountSections() {
     nodes.forEach(draw)
     drop = about.querySelector('.sec-drop')
     lastOffset = undefined
+    removeEventListener('scroll',followDrop)
+    if (!compact.matches || !nativeDrop) addEventListener('scroll',followDrop,{passive:true})
     measureDrop()
     if(!intro?.isConnected) observeImages()
     clearContacts = prepareContacts(nodes[4])

@@ -32,19 +32,25 @@ main{isolation:isolate}
 #hero .hero-plate{position:absolute;inset:0;height:100%}
 @media(max-width:639px){
  #hero{
-  /* The small viewport is the fallback while the address bar is visible. */
+  /* Keep the artwork at its original scale, independent of browser chrome. */
   --screen:100vh;
-  --art-width:min(100vw,calc(var(--screen) * 320 / 486));
+  --composition:100vh;
+  --art-width:min(100vw,calc(var(--composition) * 320 / 486));
   --art-height:calc(var(--art-width) * 486 / 320);
-  --spread:clamp(0px,calc((var(--screen) - var(--art-height)) * .2),16vw);
+  --spread:clamp(0px,calc((var(--composition) - var(--art-height)) * .2),16vw);
+  /* Center the entire group, limiting its lower edge to the unobstructed
+     viewport. The paper stays centered on the full section. */
+  --under-panel:max(0px,calc(var(--screen) - 2 * var(--composition) + var(--art-height) + 2 * var(--spread)));
   aspect-ratio:auto;height:var(--screen);
   --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
   --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)
  }
- @supports(height:100svh){#hero{--screen:100svh}}
- @supports(height:100dvh){#hero{--screen:100dvh}}
+ @supports(height:100svh){#hero{--composition:100svh}}
+ @supports(height:100lvh){
+  #hero{--screen:max(100lvh,100dvh,var(--phone-height,0px))}
+ }
  #hero .mobile-art{
-  width:var(--art-width);height:var(--art-height);margin:auto
+  width:var(--art-width);height:var(--art-height);margin:auto;bottom:var(--under-panel)
  }
  /* The artwork stays at its original proportions. Move unplaced orbs
     together with their text, leaving dragged positions to fitPhoneOrb. */
@@ -55,7 +61,7 @@ main{isolation:isolate}
   margin-top:var(--spread)
  }
  #hero .mobile-art>[data-node="208:395"]{
-  left:50%!important;top:50%!important;
+  left:50%!important;top:calc(50% + var(--under-panel) / 2)!important;
   width:max(156.5625%,var(--screen))!important;height:max(139.50618%,100vw)!important;
   transform-origin:center!important;transform:translate(-50%,-50%) rotate(-90deg)!important
  }

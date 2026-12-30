@@ -28,6 +28,19 @@
 }
 .sec-art > a:active > svg { filter:brightness(1.45) }
 .sec-cut { display:block; position:absolute; inset:0 }
+@supports (animation-timeline:scroll(root block)) and (animation-range:0px 100px) {
+  @media (max-width:639px) and (prefers-reduced-motion:no-preference) {
+    #about .sec-drop {
+      animation:sec-drop-scroll auto linear both;
+      animation-timeline:scroll(root block);
+      animation-range:var(--drop-start) var(--drop-end);
+    }
+  }
+}
+@keyframes sec-drop-scroll {
+  from { translate:0 var(--drop-y) }
+  to { translate:none }
+}
 @media (prefers-reduced-motion:no-preference) {
   #about.sec-running .sec-drop { will-change:translate }
   .sec-photo { animation:sec-depth 8.6s ease-in-out var(--phase) infinite paused }
