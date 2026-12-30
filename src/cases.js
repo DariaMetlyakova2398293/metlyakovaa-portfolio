@@ -178,11 +178,14 @@ export function openCase(index, trigger) {
   const data = details[index]
   if (active || !data) return false
   active = true
+  const origin = {x:scrollX,y:scrollY}
+  if (innerWidth > document.documentElement.clientWidth) document.documentElement.classList.add('case-gutter')
+  document.documentElement.classList.add('case-open')
 
   const slot = prepare(index,'high')
   const show = () => {
     trigger?.removeAttribute('aria-busy')
-    showCase(index,trigger,slot)
+    showCase(index,trigger,slot,origin)
   }
   if (slot.decoded) show()
   else {
@@ -199,7 +202,7 @@ function restoreOutline(event) {
   button.removeEventListener('keydown', restoreOutline)
 }
 
-function showCase(index,trigger,{panel,icon}) {
+function showCase(index,trigger,{panel,icon},origin) {
   const data = details[index]
   const dialog = element('dialog', document.body, 'case-dialog')
   dialog.setAttribute('aria-labelledby', 'case-title')
@@ -233,7 +236,7 @@ function showCase(index,trigger,{panel,icon}) {
     const small = { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + a.width/b.width + ',' + a.height/b.height + ')', opacity: .4 }
     const full = { transform: 'none', opacity: 1 }
     animation = dialog.animate(back ? [from, small] : [small, full], {
-      duration: back ? 165 : 480, easing: 'cubic-bezier(.22,.75,.22,1)', fill: back ? 'both' : 'backwards'
+      duration: back ? 280 : 480, easing: back ? 'cubic-bezier(.25,.55,.3,1)' : 'cubic-bezier(.22,.75,.22,1)', fill: back ? 'both' : 'backwards'
     })
     return animation.finished.catch(() => {})
   }
@@ -288,10 +291,10 @@ function showCase(index,trigger,{panel,icon}) {
     document.documentElement.classList.remove('case-open','case-gutter')
     active = false
     trigger?.focus({preventScroll:true})
+    if (scrollX!==origin.x || scrollY!==origin.y) window.scrollTo({left:origin.x,top:origin.y,behavior:'instant'})
     trigger?.dispatchEvent(new Event('caseclosed'))
   }
-  if (innerWidth > document.documentElement.clientWidth) document.documentElement.classList.add('case-gutter')
-  document.documentElement.classList.add('case-open')
+  panel.scrollTop = 0
   dialog.showModal()
   panel.scrollTop = 0
   move(false)
