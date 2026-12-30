@@ -1,32 +1,46 @@
 #gallery.flight{
   background:#281ce3; overflow:visible; overflow-anchor:none;
   cursor:auto; touch-action:auto;
+  --flight-top:env(safe-area-inset-top,0px);
+  --flight-bottom:env(safe-area-inset-bottom,0px);
+  --flight-side:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --flight-height:calc(100svh - var(--flight-top) - var(--flight-bottom));
 }
 .flight-stage{
   position:sticky; top:0; height:100vh; height:100svh;
   overflow:clip; isolation:isolate;
 }
-.flight-stage>span{pointer-events:none}
-.flight-stage>span>img{object-fit:cover}
-.flight-title{
-  position:absolute; pointer-events:none; top:0; left:50%; transform:translateX(-50%);
-  width:min(100%,92svh); aspect-ratio:1200/1173; z-index:20;
+.flight-decor{position:absolute;inset:0;pointer-events:none}
+.flight-decor>span>img{object-fit:cover}
+.flight-decor.tall-art{display:none}
+@media(orientation:portrait){
+  .flight-decor.wide-art{display:none}
+  .flight-decor.tall-art{display:block}
 }
-#gallery.flight [data-gallery-field]{position:absolute;inset:0;perspective-origin:50% 57%;perspective:1000px}
+.flight-title{
+  position:absolute; pointer-events:none; top:var(--flight-top); left:50%; transform:translateX(-50%);
+  width:min(100%,calc(var(--flight-height)*.92)); aspect-ratio:1200/1173; z-index:20;
+}
+#gallery.flight [data-gallery-field]{position:absolute;inset:0;}
+#gallery.flight:not(.rest) [data-gallery-field]{
+  inset:var(--flight-top) var(--flight-side) var(--flight-bottom);
+  margin-inline:auto;width:auto;height:auto;
+  max-width:calc(var(--flight-height)*1.85);
+}
 #gallery.flight button[data-case]{
   left:50%!important;top:57%!important;transition:none;scale:1!important;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;
 }
 #gallery.flight button[data-case]:focus:not(:focus-visible){outline:none}
 #gallery.flight button[data-case]:focus-visible{outline:3px solid white;outline-offset:3px}
-@media(max-width:639px){
- .flight-title{width:min(100%,57svh);aspect-ratio:320/543}
+@media(orientation:portrait){
+ .flight-title{width:min(100%,calc(var(--flight-height)*.57));aspect-ratio:320/543}
 }
-#gallery.flight.rest .flight-stage{position:relative;height:auto;padding-top:min(26vw,24svh)}
+#gallery.flight.rest .flight-stage{position:relative;height:auto;padding:calc(var(--flight-top) + min(26vw,24svh)) var(--flight-side) var(--flight-bottom)}
 #gallery.flight.rest [data-gallery-field]{position:relative;inset:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4vw;padding:4vw;height:auto;perspective:none}
 #gallery.flight.rest button[data-case]{position:relative;inset:auto!important;width:clamp(150px,22vw,300px)!important;height:auto!important;aspect-ratio:204/253}
-@media(max-width:639px){
- #gallery.flight.rest .flight-stage{padding-top:min(41vw,23svh)}
+@media(orientation:portrait){
+ #gallery.flight.rest .flight-stage{padding-top:calc(var(--flight-top) + min(41vw,23svh))}
  #gallery.flight.rest button[data-case]{width:40vw!important}
 }
 

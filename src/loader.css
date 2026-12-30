@@ -1,18 +1,21 @@
 .intro-cover { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:#ece8e6; touch-action:none }
-.intro-stage { position:relative; width:min(100vw,171.428571dvh); aspect-ratio:1200/700; isolation:isolate }
+.intro-stage { position:relative; width:min(1920px,100vw,171.428571dvh); aspect-ratio:1200/700; isolation:isolate }
 .intro-stage > span:first-child { pointer-events:none }
 .intro-count { position:absolute; overflow:visible; pointer-events:none }
 .intro-cover .fig-ELLIPSE { cursor:grab; border-radius:50% }
 .intro-stage img { pointer-events:none; user-select:none }
-@media (max-width:639px) {
-  .intro-cover { height:var(--screen);bottom:auto;align-items:start }
+@media (max-width:559px), (max-width:1024px) and (orientation:portrait) {
+  html:has(.intro-cover){overflow:hidden;background:center/cover url("./assets/intro.webp")}
+  .intro-cover {position:absolute;height:var(--screen);bottom:auto;align-items:start;background:center/cover url("./assets/intro.webp")}
   .intro-stage {
-    --design-width:min(100vw,calc(var(--composition) * .64));
-    width:var(--design-width);height:var(--composition);aspect-ratio:auto
+    --design-width:min(100vw,640px,calc(var(--room) * .64));
+    --stage-height:calc(var(--room) - var(--extra));
+    top:calc(var(--center-y) - var(--stage-height) / 2);
+    width:var(--design-width);height:var(--stage-height);aspect-ratio:auto
   }
   .intro-stage [data-node="208:304"] {
     width:100vw!important;height:var(--screen)!important;
-    top:0!important;left:50%!important;translate:-50% 0
+    top:calc(var(--stage-height) / 2 - var(--center-y))!important;left:50%!important;translate:-50% 0;transform:none!important
   }
   .intro-stage [data-node="208:313"],.intro-stage .intro-count {
     left:50%!important;top:50%!important;translate:-50% -50%;height:auto!important
@@ -22,7 +25,7 @@
   /* The layer percentages locate the tops of the original 22px circles.
      Redistribute their centres, compensating for the unchanged diameter. */
   .intro-stage .fig-ELLIPSE:not([data-placed]){
-    margin-top:calc(var(--composition) * .014 - var(--design-width) * .034375)
+    margin-top:calc(var(--stage-height) * .014 - var(--design-width) * .034375)
   }
 }
 html:has(.intro-cover){background:#ece8e6}
@@ -35,7 +38,7 @@ html:has(.intro-cover){background:#ece8e6}
  position:absolute;display:block;pointer-events:none;overflow:visible;
  inset:calc(-1 * var(--pad));width:calc(100% + 2 * var(--pad));height:auto
 }
-@media(max-width:639px){
+@media(max-width:559px), (max-width:1024px) and (orientation:portrait){
  .intro-stage.wide{display:none}
  .intro-stage.compact{display:block}
 }
@@ -44,7 +47,7 @@ html:has(.intro-cover){background:#ece8e6}
  inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);
  min-width:100dvh;min-height:100vw
 }
-@media(max-width:639px){
+@media(max-width:559px), (max-width:1024px) and (orientation:portrait){
  .intro-stage > span:first-child img{min-width:100vw;min-height:100dvh}
 }
 
@@ -73,4 +76,8 @@ html:has(.intro-cover){background:#ece8e6}
   --safe-top:env(safe-area-inset-top,0px);
   --safe-right:env(safe-area-inset-right,0px);
   --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+
+@media (min-width:560px) and (orientation:landscape){
+ .intro-stage{max-width:calc(100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right)))}
 }

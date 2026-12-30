@@ -22,6 +22,11 @@ function structure(index) {
   template.innerHTML = '<article class="case-panel" tabindex="0">' +
     data.html.replace(/src="([^"]+)"/g, (_,src) => 'src="' + (compact[src] || src) + '"') + '</article>'
   const panel = template.content.firstElementChild
+  const copy = document.createElement('div')
+  copy.className = 'case-copy'
+  const title = panel.querySelector('.case-heading')
+  title.before(copy)
+  copy.append(title,panel.querySelector('.case-body'))
   composeMedia(panel,index)
   const text = panel.querySelector('.case-text')
   element('h3',text,'case-hidden',data.title).id = 'case-title'
@@ -179,6 +184,11 @@ export function openCase(index, trigger) {
   if (active || !data) return false
   active = true
   const origin = {x:scrollX,y:scrollY}
+  // After a rotation the flight controller restores the camera using the
+  // new section height. Its destination supersedes the old document offset.
+  const invalidateOffset=()=>{origin.resized=true}
+  window.addEventListener('resize',invalidateOffset,{once:true})
+  origin.detach=()=>window.removeEventListener('resize',invalidateOffset)
   if (innerWidth > document.documentElement.clientWidth) document.documentElement.classList.add('case-gutter')
   document.documentElement.classList.add('case-open')
 
@@ -291,7 +301,8 @@ function showCase(index,trigger,{panel,icon},origin) {
     document.documentElement.classList.remove('case-open','case-gutter')
     active = false
     trigger?.focus({preventScroll:true})
-    if (scrollX!==origin.x || scrollY!==origin.y) window.scrollTo({left:origin.x,top:origin.y,behavior:'instant'})
+    origin.detach()
+    if (!origin.resized && (scrollX!==origin.x || scrollY!==origin.y)) window.scrollTo({left:origin.x,top:origin.y,behavior:'instant'})
     trigger?.dispatchEvent(new Event('caseclosed'))
   }
   panel.scrollTop = 0

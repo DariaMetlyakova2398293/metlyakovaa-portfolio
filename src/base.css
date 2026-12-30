@@ -14,7 +14,7 @@ body{margin:0}
 #hero.writing :is(.copy,.mobile-art .fig-FRAME){visibility:hidden}
 }
 #hero .mobile-art{display:none}
-@media(max-width:639px){
+@media(max-width:559px), (max-width:1024px) and (orientation:portrait){
 #hero{background:#121212}
 #hero .mobile-art{display:block;position:absolute;inset:0}
 #hero .texture,#hero .dots{display:none}
@@ -30,22 +30,28 @@ html,body{overscroll-behavior-y:none}
 html{background:#ece8e6}
 main{isolation:isolate}
 #hero .hero-plate{position:absolute;inset:0;height:100%}
-@media(max-width:639px){
+@media(max-width:559px), (max-width:1024px) and (orientation:portrait){
  :root{
   --screen:max(100vh,var(--phone-height,0px));
-  --composition:100vh;
+  --small:100vh;
+  --top-inset:env(safe-area-inset-top,0px);
+  --bottom-inset:env(safe-area-inset-bottom,0px);
+  --room:calc(var(--small) - var(--top-inset) - var(--bottom-inset));
+  --composition:min(var(--room), 100vh);
+  --art-width:min(100vw,640px,calc(var(--room) * 320 / 486));
+  --art-height:calc(var(--art-width) * 486 / 320);
+  /* The translucent toolbar reveals some of the paper. Split the
+     additional space without moving the last line under its controls. */
+  --lift-room:max(0px,calc(var(--room) - var(--art-height)));
+  --extra:min(var(--lift-room),calc((var(--screen) - var(--small)) / 2));
+  --center-y:calc(var(--top-inset) + (var(--room) + var(--extra)) / 2);
  }
- @supports(height:100svh){:root{--composition:100svh}}
+ @supports(height:100svh){:root{--small:100svh}}
  @supports(height:100lvh){
   :root{--screen:max(100lvh,100dvh,var(--phone-height,0px))}
  }
  #hero{
-  /* Keep the artwork at its original scale, independent of browser chrome. */
-  --art-width:min(100vw,calc(var(--composition) * 320 / 486));
-  --art-height:calc(var(--art-width) * 486 / 320);
-  /* The design already has matching 20px margins. Keep the two
-     text plates and name together and center in the unobscured area. */
-  --under-panel:calc(var(--screen) - var(--composition));
+  --under-panel:calc(var(--screen) - 2 * var(--center-y));
   aspect-ratio:auto;height:var(--screen);
   --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
   --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)
@@ -64,4 +70,17 @@ main{isolation:isolate}
  #hero :is([data-node="208:403"],[data-node="208:409"],[data-node="208:407"]):not([data-placed]){translate:12% 12%}
  #hero [data-node="208:440"]:not([data-placed]){translate:12% -16%}
  #hero [data-node="208:439"]:not([data-placed]){translate:-12% 16%}
+}
+
+
+/* A separate frame keeps the paper full bleed on wide monitors. */
+.hero-wide{position:absolute;inset:0;margin:auto;max-width:1920px}
+@media(min-width:1921px){
+ #hero{aspect-ratio:auto;height:1120px}
+ #hero .texture{height:100vw}
+}
+@media (min-width:560px) and (max-width:1024px) and (orientation:landscape), (min-width:560px) and (max-width:1366px) and (pointer:coarse) and (orientation:landscape){
+ #hero{aspect-ratio:auto;height:max(100svh,58.333334vw)}
+ .hero-wide{width:calc(100% - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right)));aspect-ratio:1200/700;height:auto;bottom:auto;top:50%;transform:translateY(-50%)}
+ #hero .texture{width:max(73.91667%,100svh)}
 }

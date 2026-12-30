@@ -1,13 +1,15 @@
 import {phoneLimits,fitPhoneOrb} from './orbs.js'
 // Runtime
 export async function loadIntro() {
-  const mobile = matchMedia('(max-width:639px)').matches
+  const portrait = matchMedia('(max-width:559px), (max-width:1024px) and (orientation:portrait)')
+  let mobile=portrait.matches
   const overlay = document.querySelector('.intro-cover')
   const main = document.querySelector('main')
-  overlay.querySelector(mobile?'.wide':'.compact').remove()
-  const stage = overlay.firstElementChild
-  for(const image of stage.querySelectorAll('[data-src]'))image.src=image.dataset.src
-  stage.classList.remove('wide','compact')
+  let stage=overlay.querySelector(mobile?'.compact':'.wide')
+  function prepareStage(){
+    for(const image of stage.querySelectorAll('[data-src]'))image.src=image.dataset.src
+  }
+  prepareStage()
   function constrain() {
     const bounds=overlay.getBoundingClientRect()
     const frame=stage.getBoundingClientRect()
@@ -37,7 +39,7 @@ export async function loadIntro() {
   const keepInside = new ResizeObserver(constrain)
   keepInside.observe(overlay)
   keepInside.observe(stage)
-  const digits=overlay.querySelector('.intro-count')
+  let digits=stage.querySelector('.intro-count')
   digits.replaceChildren()
   const shapes = [[35,210],[19,204],[27,207],[27,210],[29,204],[28,207],[28,208],[25,206],[29,210],[28,208],[40,207]]
   // The straight strokes share a baseline. Round strokes extend below it.
@@ -75,6 +77,20 @@ export async function loadIntro() {
     previous=value
     overlay.setAttribute('aria-valuenow',value)
   }
+  function rotate(){
+    keepInside.unobserve(stage)
+    mobile=portrait.matches
+    stage=overlay.querySelector(mobile?'.compact':'.wide')
+    prepareStage()
+    const next=stage.querySelector('.intro-count')
+    next.replaceChildren(...digits.children)
+    digits=next
+    const value=previous
+    previous=undefined
+    display(value)
+    keepInside.observe(stage)
+  }
+  portrait.addEventListener('change',rotate)
   try {
     display(1)
     const visibleHero=mobile?'#hero .mobile-art img':'#hero > img,#hero .copy img'
@@ -129,6 +145,7 @@ export async function loadIntro() {
     await decoded
     await new Promise(resolve=>setTimeout(resolve,90))
   } finally {
+    portrait.removeEventListener('change',rotate)
     keepInside.disconnect()
     if (viewport) {
       viewport.removeEventListener('resize',constrain)

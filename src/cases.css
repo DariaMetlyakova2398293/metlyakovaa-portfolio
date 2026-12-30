@@ -9,7 +9,8 @@ html.case-open { overflow: hidden; overscroll-behavior: none }
   border: none;
   background: transparent;
   color: #000;
-  width: min(92.166667vw, 165.9dvh);
+  width: min(92.166667vw, 165.9vh, 1769.6px);
+  width: min(92.166667vw, 165.9dvh, 1769.6px);
   max-width: none;
   max-height: none;
   overflow: visible;
@@ -56,11 +57,30 @@ html.case-open { overflow: hidden; overscroll-behavior: none }
   clip-path: inset(50%);
   margin: 0;
 }
-.case-composition { display:contents }
-@media (max-width: 879px), (max-height: 480px) {
-  .case-dialog { width: 92vw; height: 85vh; width: 92dvw; height: 85dvh }
+.case-copy, .case-composition { display:contents }
+@media (max-width: 879px), (max-height: 500px), (orientation:portrait) and (max-width:1024px), (pointer:coarse) and (max-width:1366px) {
+  .case-dialog {
+    --ct:env(safe-area-inset-top,0px);
+    --cr:env(safe-area-inset-right,0px);
+    --cb:env(safe-area-inset-bottom,0px);
+    --cl:env(safe-area-inset-left,0px);
+    --available-w:calc(100vw - var(--cl) - var(--cr));
+    --available-h:calc(100vh - var(--ct) - var(--cb));
+    inset:var(--ct) var(--cr) var(--cb) var(--cl);
+    width:calc(var(--available-w) * .92);
+    height:calc(var(--available-h) * .85);
+  }
+  @supports (height:100dvh) {
+    .case-dialog {
+      --available-w:calc(100dvw - var(--cl) - var(--cr));
+      --available-h:calc(100dvh - var(--ct) - var(--cb));
+    }
+  }
   .case-dialog::backdrop { -webkit-backdrop-filter:none; backdrop-filter:none }
-  .case-dialog .case-dismiss { right: max(0px, 22px - 4vw); top: 0 }
+  .case-dialog .case-dismiss {
+    right:max(0px,22px - var(--available-w) * .04);
+    top:max(0px,22px - var(--available-h) * .075);
+  }
   .case-panel {
     box-sizing: border-box;
     background: #f9f9f9;
@@ -90,6 +110,30 @@ html.case-open { overflow: hidden; overscroll-behavior: none }
   }
   .case-panel { scrollbar-width:none }
   .case-panel::-webkit-scrollbar { display:none }
+  @media (min-width:600px) {
+    .case-panel { padding:clamp(18px,3vmin,32px) }
+    .case-heading { width:min(100%, calc(var(--natural) * .73)) }
+    .case-body { width:min(100%, calc(var(--natural) * .82)) }
+    .case-composition { width:min(100%,560px) }
+  }
+  /* Landscape phones and tablets keep the same collage beside the copy.
+     No re-parenting is needed when a playing video rotates. */
+  @media (orientation:landscape) and (min-width:540px) {
+    .case-panel {
+      display:grid;
+      grid-template-columns:minmax(0, .92fr) minmax(0, 1fr);
+      align-content:start;
+      align-items:start;
+      column-gap:clamp(12px,2.4vw,36px);
+    }
+    .case-copy { display:block; min-width:0 }
+    .case-body { margin-top:0 }
+    .case-composition {
+      grid-column:2;
+      margin:0 auto;
+      width:min(100%,calc(var(--available-h)*.63));
+    }
+  }
 }
 .case-dismiss { z-index: 4; border-radius: 50%; outline: none }
 .case-panel { outline: none }

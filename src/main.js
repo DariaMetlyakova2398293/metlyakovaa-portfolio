@@ -13,7 +13,7 @@ for(const [index,[x,y]] of positions.entries()){
 }
 import {mobileHero} from './mobile.js'
 
-const narrow=matchMedia('(max-width:639px)')
+const narrow=matchMedia('(max-width:559px), (max-width:1024px) and (orientation:portrait)')
 // Safari can paint page content behind the translucent toolbar outside
 // its dynamic viewport. Use the physical CSS screen only on full-width
 // portrait phones. Don't expand a small desktop window to monitor height.
