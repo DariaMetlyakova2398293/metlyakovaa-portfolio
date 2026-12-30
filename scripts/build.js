@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,cpSync,rmSync,mkdirSync} from 'node:fs'
 rmSync('dist',{recursive:true,force:true})
 mkdirSync('dist')
-for(const path of ['index.html','src','media','preloader-digits']) cpSync(path,'dist/'+path,{recursive:true})
+for(const path of ['index.html','src','media','preloader-digits','robots.txt','sitemap.xml']) cpSync(path,'dist/'+path,{recursive:true})
 
 // Ship the critical styles in the document so slow connections can paint
 // the loading screen before opening additional connections for modules.

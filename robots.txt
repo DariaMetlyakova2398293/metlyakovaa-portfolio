@@ -1,0 +1,4 @@
+# Production switch is intentionally pending owner approval.
+User-agent: *
+Disallow: /
+Sitemap: https://metlyakovaa.ru/sitemap.xml

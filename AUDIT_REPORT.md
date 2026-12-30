@@ -125,3 +125,11 @@ Google описывает назначение description и title в [доку
 9. Только после этого повторить приёмочный аудит и дать разрешение на публикацию.
 
 Отчёт не утверждает соответствие законодательству, доступность реального домена или достижение Web Vitals. Эти пункты требуют отдельной проверки на опубликованной версии и подтверждения владельца.
+
+## Подготовка после аудита
+
+Создана отдельная ветка `prelaunch-prep` и резервная метка `backup-before-prelaunch-2026-12-30`. Production-сборка теперь включает только сайт и необходимые ресурсы из `index.html`, `src`, `media`, `preloader-digits`, `robots.txt` и `sitemap.xml`. Каталоги `review/`, `references/` и `path` в неё не копируются.
+
+Добавлены description, canonical и Open Graph. `noindex,nofollow` сохранён до отдельного подтверждения владельца. `robots.txt` также оставлен в preview-режиме с `Disallow: /`, чтобы подготовленные SEO-файлы не открыли индексацию раньше срока.
+
+Добавлены документы `SECURITY_HEADERS.md`, `LEGAL_CHECKLIST.md`, `PREPUBLICATION_CHECKLIST.md` и `POSTPUBLICATION_CHECKLIST.md`. Конфигурация заголовков только предложена, production-сервер и DNS не изменялись.
