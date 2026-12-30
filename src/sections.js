@@ -132,7 +132,7 @@ const frames = [
 
 
 const assets = './src/section-assets/'
-const compact = matchMedia('(max-width: 639px)')
+const compact = matchMedia('(max-width:559px), (max-width:1024px) and (orientation:portrait)')
 const sections = ['about','blog','services','process','contacts']
 const links = [
   ['Telegram', 'https://t.me/metlyakovaa'],
@@ -200,6 +200,29 @@ function position(x,y,w,h,width,height) {
   return `left:${100*x/width}%;top:${100*y/height}%;width:${100*w/width}%;height:${100*h/height}%`
 }
 
+// The frame owns the clipping and the coordinate system for all interaction.
+// Outside it only the paper layer can continue, never a photo or text layer.
+function fitBand(section) {
+  const band=section.parentElement
+  const paper=section.querySelector('.sec-paper')
+  if(!paper)return
+  const source=paper.querySelector('img').getAttribute('src')
+  const key=source && section.offsetWidth < band.clientWidth ? source : ''
+  if((band.dataset.paper||'')===key)return
+  band.dataset.paper=key
+  for(const copy of band.querySelectorAll('.sec-edge'))copy.remove()
+  if(!key)return
+  for(const side of ['left','right']){
+    const edge=document.createElement('div')
+    edge.className='sec-edge sec-edge-'+side
+    edge.setAttribute('aria-hidden','true')
+    const layer=paper.cloneNode(true)
+    layer.removeAttribute('data-layer')
+    edge.append(layer)
+    band.append(edge)
+  }
+}
+
 function draw(section,i) {
   const mobile = compact.matches
   const {width,height,background,layers} = frames[2*i+Number(mobile)] || {
@@ -208,12 +231,14 @@ function draw(section,i) {
   section.classList.add('sec-art')
   section.style.aspectRatio = width + '/' + height
   section.style.background = background
+  section.parentElement.style.backgroundColor = background
   section.innerHTML = `<div class="sec-copy">${copies[i]}</div>` + (layers ?
     layers.map(([node,file,x,y,w,h,angle,cls],j) => {
       const style = position(x,y,w,h,width,height) + `;rotate:${angle}deg;--phase:${-j*.57}s`
       const attr = file.endsWith('.png') ? 'data-source' : 'src'
       const content = file ? `<img alt="" ${attr}="${assets}${file}" loading="lazy" decoding="async" draggable="false">` : ''
-      return `<div aria-hidden="true" class="sec-item ${cls}" data-layer="${node}" style="${style}">${content}</div>`
+      const paper = !j && file.endsWith('.png') ? ' sec-paper' : ''
+      return `<div aria-hidden="true" class="sec-item ${cls}${paper}" data-layer="${node}" style="${style}">${content}</div>`
     }).join('') : contacts(mobile))
 }
 
@@ -744,6 +769,16 @@ export function mountSections() {
     }
   },{threshold:.0001})
   const nodes = sections.map(id=>document.getElementById(id))
+  const edges=new ResizeObserver(entries=>{
+    for(const {target} of entries)fitBand(target.firstElementChild)
+  })
+  for(const node of nodes){
+    const band=document.createElement('div')
+    band.className='sec-band'+(node.id==='contacts'?' sec-band-last':'')
+    node.before(band)
+    band.append(node)
+    edges.observe(band)
+  }
   const blog = nodes[1]
   const startBlog = new IntersectionObserver(entries=>{
     if (blogStarted || !entries.some(entry=>entry.isIntersecting)) return
@@ -778,11 +813,12 @@ export function mountSections() {
   const about = nodes[0]
   const nativeDrop = CSS.supports('animation-timeline:scroll(root block)') &&
     CSS.supports('animation-range:0px 100px')
+  const phoneSpeed=1.55
   let drop, landing, distance, lastOffset
   function moveDrop() {
     // At 1:1, the page scroll cancels the translation on screen. On a
     // phone the extra unit of travel makes the sign visibly descend.
-    const speed = compact.matches ? 2 : 1
+    const speed = compact.matches ? phoneSpeed : 1
     const offset = quiet.matches ? 0 : Math.min(distance, Math.max(0, (landing-scrollY)*speed))
     if (offset === lastOffset) return
     drop.style.translate = offset ? '0 '+(-offset)+'px' : 'none'
@@ -796,7 +832,7 @@ export function mountSections() {
     const height = compact.matches && hero ? hero.offsetHeight : innerHeight
     landing = rect.top + scrollY + distance*.56 - height*.78
     if (compact.matches && nativeDrop) {
-      drop.style.setProperty('--drop-start', (landing-distance/2)+'px')
+      drop.style.setProperty('--drop-start', (landing-distance/phoneSpeed)+'px')
       drop.style.setProperty('--drop-end', landing+'px')
       drop.style.setProperty('--drop-y', -distance+'px')
       return
@@ -825,12 +861,13 @@ export function mountSections() {
         const source=image.dataset.source
         if(source.endsWith('88357431133cb73b.png')){
           const base=source.slice(0,-4)
-          image.sizes='(max-width:639px) 88vw, 46vw'
+          image.sizes='(max-width:559px) 88vw, (max-width:1024px) and (orientation:portrait) min(88vw,560px), min(46vw,887px)'
           image.srcset=base+'900.webp 900w, '+base+'1800.webp 1800w, '+source+' 2316w'
           image.src=base+'900.webp'
         }else image.src=source.replace(/(0e0feefb96a27e28|471748dbc29111f3|caa927f1ac916905|f5093acb5e379f33)\.png$/,'$1.webp')
         image.removeAttribute('data-source')
       }
+      fitBand(target)
     }
   },{rootMargin:'680px 0px'})
   function observeImages() {
@@ -856,6 +893,7 @@ export function mountSections() {
     clearContacts?.()
     warmup.disconnect()
     nodes.forEach(draw)
+    nodes.forEach(fitBand)
     drop = about.querySelector('.sec-drop')
     lastOffset = undefined
     removeEventListener('scroll',followDrop)

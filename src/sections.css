@@ -1,4 +1,26 @@
-.sec-art { position:relative; overflow:hidden; isolation:isolate; width:100%; }
+.sec-band {
+  --sec-limit:1920px;
+  --sec-safe:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --sec-size:min(var(--sec-limit),calc(100% - var(--sec-safe) * 2));
+  position:relative; overflow:clip;
+}
+.sec-art { position:relative; overflow:hidden; isolation:isolate; width:var(--sec-size); margin-inline:auto }
+.sec-edge {
+  position:absolute; inset-block:0; width:var(--sec-size); overflow:hidden;
+  isolation:isolate; transform:scaleX(-1); pointer-events:none
+}
+.sec-edge-left { right:calc(50% + var(--sec-size) / 2) }
+.sec-edge-right { left:calc(50% + var(--sec-size) / 2) }
+.sec-band-last { padding-bottom:env(safe-area-inset-bottom,0px) }
+@media (max-width:559px), (max-width:1024px) and (orientation:portrait) {
+  .sec-band { --sec-limit:640px }
+}
+@media (pointer:coarse) {
+  .sec-art > a::before {
+    content:""; position:absolute; inset:50% auto auto 50%;
+    translate:-50% -50%; width:100%; height:max(100%,44px)
+  }
+}
 .sec-copy { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .sec-item, .sec-art > a { position:absolute; box-sizing:border-box; }
 .sec-art > a:focus-visible { outline:3px solid #fff; outline-offset:2px }
@@ -29,7 +51,8 @@
 .sec-art > a:active > svg { filter:brightness(1.45) }
 .sec-cut { display:block; position:absolute; inset:0 }
 @supports (animation-timeline:scroll(root block)) and (animation-range:0px 100px) {
-  @media (max-width:639px) and (prefers-reduced-motion:no-preference) {
+  @media (max-width:559px) and (prefers-reduced-motion:no-preference),
+         (max-width:1024px) and (orientation:portrait) and (prefers-reduced-motion:no-preference) {
     #about .sec-drop {
       animation:sec-drop-scroll auto linear both;
       animation-timeline:scroll(root block);
