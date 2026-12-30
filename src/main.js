@@ -21,7 +21,8 @@ function phoneHeight(){
  const fullPhone=narrow.matches && matchMedia('(pointer:coarse) and (orientation:portrait)').matches
    && Math.abs(screen.width-innerWidth)<2
  const height=fullPhone ? screen.height+'px' : ''
- if(hero.style.getPropertyValue('--phone-height')!==height)hero.style.setProperty('--phone-height',height)
+ const root=document.documentElement
+ if(root.style.getPropertyValue('--phone-height')!==height)root.style.setProperty('--phone-height',height)
 }
 addEventListener('resize',phoneHeight,{passive:true})
 function mobile(){

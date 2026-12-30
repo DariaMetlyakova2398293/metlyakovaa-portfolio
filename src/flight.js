@@ -39,9 +39,10 @@ export function mountGallery(openCase,available){
  const phone=matchMedia('(max-width:639px)')
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  let cards=[],locked=false,frame=0,step=0,position=-1,stage,remake=false
- let w=0,h=0,inView=false,lastWidth=0,lastHeight=0
+ let w=0,h=0,printWidth=0,compact=false,inView=false,lastWidth=0,lastHeight=0
  const observer=new IntersectionObserver(entries=>{
    inView=entries[entries.length-1].isIntersecting
+   if(locked)return
    if(inView){
      if(!desktop)hydrate()
      position=-1
@@ -85,6 +86,9 @@ export function mountGallery(openCase,available){
    const field=stage.querySelector('[data-gallery-field]')
    const buttons=route.map(([id])=>field.querySelector('[data-case="'+id+'"]'))
    field.replaceChildren(...buttons)
+   // The two frame layers and several covers share the same URLs.
+   // Decode each once and keep the entire print hidden until its layers are ready.
+   const decoded=new Map()
    cards=buttons.map((button,i)=>{
      const [id,x,y]=route[i]
      button.disabled=!available.includes(id)
@@ -94,7 +98,11 @@ export function mountGallery(openCase,available){
      const layers=Array.from(button.querySelectorAll('img'),async img=>{
        img.decoding='async'
        img.fetchPriority=i<5 && location.hash==='#gallery'?'high':'auto'
-       try { await img.decode() }
+       if(!decoded.has(img.src))decoded.set(img.src,img.decode())
+       try {
+         await decoded.get(img.src)
+         if(!img.complete)await img.decode()
+       }
        catch {
          if(img.naturalWidth)return
          const src=img.getAttribute('src')
@@ -104,25 +112,30 @@ export function mountGallery(openCase,available){
      })
      Promise.all(layers).then(()=>delete button.dataset.pending)
        .catch(error=>console.error('Card image failed',id,error))
-     button.addEventListener('focus',()=>{
-       if(locked||quiet.matches||!button.matches(':focus-visible'))return
-       const rect=button.getBoundingClientRect()
-       if(!button.hasAttribute('data-near')||rect.top<0||rect.bottom>innerHeight){
-         window.scrollBy({top:root.getBoundingClientRect().top+i*step,behavior:'instant'})
-         draw()
-       }
-     })
-     button.addEventListener('click',()=>{
-       if(locked)return
-       locked=true
-       const unlock=()=>{
-         locked=false
-         if(remake){remake=false;setup()}else measure()
-       }
-       button.addEventListener('caseclosed',unlock,{once:true})
-       if(openCase(id,button)===false)unlock()
-     })
      return {button,x,y,hidden:false}
+   })
+   field.addEventListener('focusin',event=>{
+     const button=event.target.closest('button[data-case]')
+     if(!button||locked||quiet.matches||!button.matches(':focus-visible'))return
+     const rect=button.getBoundingClientRect()
+     if(!button.hasAttribute('data-near')||rect.top<0||rect.bottom>innerHeight){
+       window.scrollBy({top:root.getBoundingClientRect().top+buttons.indexOf(button)*step,behavior:'instant'})
+       draw()
+     }
+   })
+   field.addEventListener('click',event=>{
+     const button=event.target.closest('button[data-case]')
+     if(!button||locked||button.hasAttribute('data-pending'))return
+     if(frame)cancelAnimationFrame(frame)
+     frame=0
+     locked=true
+     const unlock=()=>{
+       button.removeEventListener('caseclosed',unlock)
+       locked=false
+       if(remake){remake=false;setup()}else measure()
+     }
+     button.addEventListener('caseclosed',unlock)
+     if(openCase(Number(button.dataset.case),button)===false)unlock()
    })
    lastWidth=lastHeight=0
    root.replaceChildren(stage)
@@ -144,13 +157,25 @@ export function mountGallery(openCase,available){
    if(oldStep && oldStep!==step && offset>0 && offset<=oldStep*(route.length-1)){
      window.scrollBy({top:offset*(step/oldStep-1),behavior:'instant'})
    }
-   const width=Math.min(w*(phone.matches?.435:.236),h*.326)
+   compact=phone.matches
+   printWidth=Math.min(w*(compact?.435:.236),h*.326)
    for(const {button} of cards){
-     button.style.width=width+'px'
-     button.style.height=width*253/204+'px'
+     button.style.width=printWidth+'px'
+     button.style.height=printWidth*253/204+'px'
    }
    if(frame)cancelAnimationFrame(frame)
    draw()
+ }
+ function hide(card){
+   if(card.hidden)return
+   const {button}=card
+   button.style.opacity=0
+   button.style.pointerEvents='none'
+   button.removeAttribute('data-near')
+   button.style.willChange=''
+   button.style.transform=''
+   card.alpha=0
+   card.hidden=true
  }
  function draw(){
    frame=0
@@ -167,32 +192,30 @@ export function mountGallery(openCase,available){
      const {button,x,y}=card
      const depth=i-position
      const alpha=smooth((5.2-depth)/2.3)*smooth((depth+1.78)/.65)*(i<4?1:1-intro)
-     if(!alpha){
-       if(!card.hidden){
-         button.style.opacity=0
-         button.style.pointerEvents='none'
-         button.removeAttribute('data-near')
-         button.style.willChange=''
-         card.hidden=true
-       }
-       continue
-     }
-     if(inView&&(card.hidden||!button.style.willChange))button.style.willChange='transform, opacity'
-     card.hidden=false
+     if(!alpha){hide(card);continue}
      // A matched pair on each side starts on one plane. Blend into
      // successive depths without changing the physical size of a print.
      const distance=Math.max(.24,1+.19*intro+depth*.425*(1-intro))
-     const lateral=phone.matches?Math.sign(x)*(.23+(Math.abs(x)-.235)*.55):x
-     const elevation=phone.matches?Math.sign(y)*(.18+(Math.abs(y)-.13)*.5):y
+     const lateral=compact?Math.sign(x)*(.23+(Math.abs(x)-.235)*.55):x
+     const elevation=compact?Math.sign(y)*(.18+(Math.abs(y)-.13)*.5):y
      // Steer near works past the sides, leaving the title clear.
-     const pass=Math.sign(x)*(phone.matches?.28:.12)*smooth(-depth/1.55)
+     const pass=Math.sign(x)*(compact?.28:.12)*smooth(-depth/1.55)
      const settle=i===cards.length-1 ? smooth((position-i+1.6)/1.6) : 0
-     const startX=Math.sign(x)*(phone.matches?.245:.166)
-     const startY=.048+Math.sign(y)*Math.max(.175,Math.min(w*(phone.matches?.435:.236),h*.326)*.62/h+.017)
+     const startX=Math.sign(x)*(compact?.245:.166)
+     const startY=.048+Math.sign(y)*Math.max(.175,printWidth*.62/h+.017)
      const px=(startX*intro+(lateral+drift)*(1-intro)+pass)*(1-settle)
      const py=(startY*intro+(elevation+rise)*(1-intro))*(1-settle)
+     // Cull only after the projected outer edge has fully cleared the
+     // viewport. Keep a small safety margin for antialiasing and subpixels.
+     if(Math.abs(w*px)>w*.5*distance+printWidth*.5+2){
+       hide(card)
+       continue
+     }
+     if(inView&&!button.style.willChange)button.style.willChange='transform, opacity'
+     card.hidden=false
      button.style.transform='translate3d(calc(-50% + '+w*px+'px),calc(-50% + '+h*py+'px),'+1000*(1-distance)+'px)'
-     button.style.opacity=alpha
+     if(alpha!==card.alpha)button.style.opacity=alpha
+     card.alpha=alpha
      const hit=alpha>.5?'auto':'none'
      if(button.style.pointerEvents!==hit)button.style.pointerEvents=hit
 

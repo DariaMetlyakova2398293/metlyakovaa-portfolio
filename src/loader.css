@@ -5,7 +5,25 @@
 .intro-cover .fig-ELLIPSE { cursor:grab; border-radius:50% }
 .intro-stage img { pointer-events:none; user-select:none }
 @media (max-width:639px) {
-  .intro-stage { width:min(100vw,64dvh); aspect-ratio:320/500 }
+  .intro-cover { height:var(--screen);bottom:auto;align-items:start }
+  .intro-stage {
+    --design-width:min(100vw,calc(var(--composition) * .64));
+    width:var(--design-width);height:var(--composition);aspect-ratio:auto
+  }
+  .intro-stage [data-node="208:304"] {
+    width:100vw!important;height:var(--screen)!important;
+    top:0!important;left:50%!important;translate:-50% 0
+  }
+  .intro-stage [data-node="208:313"],.intro-stage .intro-count {
+    left:50%!important;top:50%!important;translate:-50% -50%;height:auto!important
+  }
+  .intro-stage [data-node="208:313"]{aspect-ratio:309/209}
+  .intro-stage .intro-count{aspect-ratio:110/210}
+  /* The layer percentages locate the tops of the original 22px circles.
+     Redistribute their centres, compensating for the unchanged diameter. */
+  .intro-stage .fig-ELLIPSE:not([data-placed]){
+    margin-top:calc(var(--composition) * .014 - var(--design-width) * .034375)
+  }
 }
 html:has(.intro-cover){background:#ece8e6}
 .intro-cover + main{visibility:hidden}

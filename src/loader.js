@@ -16,7 +16,10 @@ export async function loadIntro() {
     const balls=Array.from(stage.querySelectorAll('.fig-ELLIPSE'),orb=>[orb,orb.getBoundingClientRect()])
     for(const [orb,box] of balls){
       if (mobile) {
-        fitPhoneOrb(orb,frame,limits,box)
+        // The first WebKit viewport can still reflect the previous page.
+        // Leave initial positions relative to the stage. Only a dragged
+        // circle has explicit coordinates to clamp on viewport changes.
+        if(orb.hasAttribute('data-placed'))fitPhoneOrb(orb,frame,limits,box)
         continue
       }
       const x=Math.max(1,Math.min(box.left,bounds.width-box.width-1))
@@ -56,6 +59,14 @@ export async function loadIntro() {
     if(previous===value) return
     const chars=String(value).padStart(3)
     const old=String(previous??'').padStart(3)
+    if(mobile){
+      // The visible wordmark changes width at 10% and 100%. Align the
+      // actual outer edges of the outlines, not the unused leading slots.
+      const first=chars.search(/\d/)
+      const left=slots[first]-shapes[chars[first]][0]/2
+      const right=slots[3]+shapes[10][0]/2
+      digits.setAttribute('viewBox',[(left+right)/2-55,0,110,210].join(' '))
+    }
     for(let i=0;i<3;i++){
       if(chars[i]===old[i])continue
       glyphs[i][old[i]]?.setAttribute('visibility','hidden')
