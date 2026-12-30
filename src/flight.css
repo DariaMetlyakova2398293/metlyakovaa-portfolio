@@ -21,12 +21,14 @@
   position:absolute; pointer-events:none; top:var(--flight-top); left:50%; transform:translateX(-50%);
   width:min(100%,calc(var(--flight-height)*.92)); aspect-ratio:1200/1173; z-index:20;
 }
-/* The master title is 247 high, with a 30-unit inset in its 1173-unit frame.
-   Keep the ink above the incoming prints, even at shallow aspect ratios. */
+/* Match About's 269/1200 title using the original 247/1200 Cases vector. */
 @media (orientation:landscape) and (min-height:560px){
+  #gallery.flight{
+    --heading-height:calc(min(1920px,100% - 2 * var(--flight-side)) * 269 / 1200);
+  }
   .flight-decor.wide-art>span>img{object-fit:contain}
   .wide-art .flight-title{
-    width:min(109%,calc(var(--flight-height)*1.10),2091px);
+    width:calc(var(--heading-height) * 1200 / 247);
     top:calc(var(--flight-top) + var(--flight-height)*.015);
     transform:translate(-50%,calc(-100% * 30 / 1173));
   }
@@ -54,6 +56,9 @@
  .flight-title{width:min(100%,calc(var(--flight-height)*.57));aspect-ratio:320/543}
 }
 #gallery.flight.rest .flight-stage{position:relative;height:auto;padding:calc(var(--flight-top) + min(26vw,24svh)) var(--flight-side) var(--flight-bottom)}
+@media (orientation:landscape) and (min-height:560px){
+  #gallery.flight.rest .flight-stage{padding-top:calc(var(--flight-top) + var(--heading-height) + 3svh)}
+}
 #gallery.flight.rest [data-gallery-field]{position:relative;inset:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4vw;padding:4vw;height:auto;perspective:none}
 #gallery.flight.rest button[data-case]{position:relative;inset:auto!important;width:clamp(150px,22vw,300px)!important;height:auto!important;aspect-ratio:204/253}
 @media(orientation:portrait){

@@ -37,6 +37,8 @@ export function mountGallery(openCase,available){
  root.classList.add('flight')
  root.setAttribute('aria-label','Кейсы')
  const phone=matchMedia('(orientation:portrait)')
+ const largeHeading=matchMedia('(orientation:landscape) and (min-height:560px)')
+ let headingHeight=0
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  let cards=[],locked=false,frame=0,step=0,position=-1,stage,remake=false
  let w=0,h=0,printWidth=0,compact=false,inView=false
@@ -165,8 +167,10 @@ export function mountGallery(openCase,available){
    const moved=Math.abs(scrollY-offset-originY)>.6
    originY=scrollY-offset
    const retain=onRoute && position>=0
-   const changed=w!==width||h!==height||outerHeight!==stageHeight||compact!==phone.matches
+   const titleHeight=largeHeading.matches ? stage.querySelector('.wide-art [data-node="169:2780"]')?.getBoundingClientRect().height||0 : 0
+   const changed=w!==width||h!==height||outerHeight!==stageHeight||compact!==phone.matches||headingHeight!==titleHeight
    if(changed){
+     headingHeight=titleHeight
      w=width
      h=height
      compact=phone.matches
@@ -232,6 +236,9 @@ export function mountGallery(openCase,available){
    const intro=1-smooth(position/1.35)
    const drift=.022*Math.sin(position*1.6)
    const rise=.018*Math.cos(position*1.3)
+   // Lower the opening pair of rows as one. As the lower prints approach
+   // the camera they need to clear the bottom of the screen again.
+   const drop=headingHeight ? headingHeight-h*.185 : 0
    for(let i=0;i<cards.length;i++){
      const card=cards[i]
      const {button,x,y}=card
@@ -262,7 +269,9 @@ export function mountGallery(openCase,available){
      // Project the same 3D plane explicitly. WebKit sometimes flattens
      // perspective on sticky parents when compositing after rotation.
      const scale=1/distance
-     button.style.transform='translate3d(calc(-50% + '+w*px*scale+'px),calc(-50% + '+h*py*scale+'px),0) scale('+scale+')'
+     const focusDrop=y<0 ? drop : Math.min(drop,h*.038)
+     const offset=drop*intro+(focusDrop*(1-settle)+drop*.72*settle)*(1-intro)
+     button.style.transform='translate3d(calc(-50% + '+w*px*scale+'px),calc(-50% + '+(h*py*scale+offset)+'px),0) scale('+scale+')'
      if(alpha!==card.alpha)button.style.opacity=alpha
      card.alpha=alpha
      const hit=alpha>.5?'auto':'none'
