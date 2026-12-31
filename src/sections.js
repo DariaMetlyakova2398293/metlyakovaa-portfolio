@@ -193,7 +193,7 @@ function contacts(mobile) {
       return `<span class="sec-orb" data-ink="${ink}" style="${position(x,y,diameter,diameter,width,height)}">
         <svg viewBox="${x} ${y} ${diameter} ${diameter}" fill="none">${layer('Ellipse '+id)}</svg>
       </span>`
-    }).join('')}</div><span class="orb-hint">Шарики можно двигать</span>`
+    }).join('')}</div>`
 }
 
 function position(x,y,w,h,width,height) {

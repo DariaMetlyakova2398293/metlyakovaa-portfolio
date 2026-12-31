@@ -13,9 +13,3 @@
 #hero .mobile-art .fig-FRAME,#blog .sec-blog-note{z-index:2}
 #hero .mobile-art .fig-ELLIPSE,#blog .sec-orb{z-index:3}
 #blog .paint-drop{z-index:auto}
-.orb-hint{position:absolute;z-index:4;bottom:2.5%;left:3%;font:400 clamp(12px,1vw,15px)/1.2 Arial,sans-serif;letter-spacing:.01em;color:#171717;pointer-events:none}
-#contacts .orb-hint{top:41%;bottom:auto;color:#fff}
-@media(max-width:559px),(max-width:1024px) and (orientation:portrait){
-  .orb-hint{left:50%;bottom:max(2%,env(safe-area-inset-bottom,0px));translate:-50% 0;white-space:nowrap;font-size:12px}
-  #contacts .orb-hint{top:30%;left:6%;translate:none}
-}
