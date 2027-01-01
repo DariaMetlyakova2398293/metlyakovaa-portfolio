@@ -61,3 +61,4 @@ Remotion и HyperFrames стоят отдельно от сайта, в папк
 - `npx remotion studio <файл входа>` и `npx remotion render <файл входа> <композиция> out.mp4` запускают Remotion.
 - `npx hyperframes init <папка>`, `npx hyperframes preview <папка>` и `npx hyperframes render <папка>` запускают HyperFrames.
 - `video/primety` — ролик из записи на телефон: `prep.py` вырезает паузы и отделяет человека от фона, `words.py` собирает субтитры, `enhance.py` чистит кадры от артефактов сжатия, `sfx.py` делает звуки, `stills.mjs` показывает контрольные кадры. Исходное видео и готовый файл в репозиторий не входят.
+- `video/salat` — ролик «С 2027-м» в том же стиле. Общие части (камера, субтитры, рисованные элементы) лежат в `video/kit.jsx`; скрипты берутся из `video/primety` с переменной `REEL=video/salat`.

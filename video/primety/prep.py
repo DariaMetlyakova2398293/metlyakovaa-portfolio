@@ -2,7 +2,7 @@
 import sys,json,subprocess as sp,numpy as np,soundfile as sf,cv2,os,time
 import onnxruntime as ort
 from concurrent.futures import ThreadPoolExecutor
-src,words,model,work=sys.argv[1:5]; here=os.path.dirname(os.path.abspath(__file__)); pub=here+'/public'
+src,words,model,work=sys.argv[1:5]; here=os.path.abspath(os.environ.get('REEL') or os.path.dirname(__file__)); pub=here+'/public'
 FPS=30
 a,sr=sf.read(f'{work}/a.wav'); h=sr//100
 e=20*np.log10(np.sqrt(np.mean(a[:len(a)//h*h].reshape(-1,h)**2,1))+1e-6)
@@ -13,6 +13,7 @@ for x,y in seg:
     x-=.08;y+=.15
     if m and x-m[-1][1]<.10: m[-1][1]=y
     else: m.append([max(0,x),y])
+m[-1][1]+=float(os.environ.get('TAIL',0))   # a quiet last word falls under the threshold
 m=[[round(x*FPS),round(y*FPS)] for x,y in m if y-x>.3]
 n=sum(y-x for x,y in m); print(len(m),'segments',n/FPS,'s'); print([(round(x/FPS,2),round(y/FPS,2)) for x,y in m])
 def mp(t):
