@@ -26,7 +26,7 @@ def mp(t):
 W=json.load(open(words)); out=[[round(mp(w[0]),3),w[2]] for w in W]
 lost=[w[2] for w in W if not any(x/FPS-.25<=w[0]<=y/FPS for x,y in m)]; print('words outside kept parts:',lost)
 cuts=np.cumsum([0]+[y-x for x,y in m]).tolist()
-json.dump({'n':n,'cuts':cuts[:-1],'words':out},open(here+'/timeline.json','w'),ensure_ascii=False)
+json.dump({'n':n,'cuts':cuts[:-1],'words':out,'src':m},open(here+'/timeline.json','w'),ensure_ascii=False)
 # voice
 sp.run(['ffmpeg','-v','error','-y','-i',src,'-vn','-ac','1','-ar','48000',f'{work}/a48.wav'],check=True)
 v,_=sf.read(f'{work}/a48.wav'); v=np.r_[v,np.zeros(48000)]; parts=[]
