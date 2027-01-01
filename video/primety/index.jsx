@@ -195,7 +195,7 @@ const Rituals = () => {
 
 /* "новогоднее обращение": she is on TV */
 const TV = ({f}) => { const t = useT(), p = pop(t, 30.15, 17, 150), b = (x, y, w, h, st) => <div style={{position: 'absolute', left: x, top: y, width: w, height: h, ...st}} />;
-  return <AbsoluteFill style={{background: WINE, overflow: 'hidden'}}>
+  return <AbsoluteFill style={{background: 'linear-gradient(180deg, #5B4131, #8A6A56)', overflow: 'hidden'}}>
     <svg viewBox="0 0 1080 1920" style={svg}>{[0, 1, 2, 3].map((i) => { const k = (t * 0.9 + i / 4) % 1; return <circle key={i} cx="540" cy="430" r={60 + 760 * k} fill="none" stroke={RED} strokeWidth="9" opacity={(1 - k) * 0.8} />; })}</svg>
     <div style={{position: 'absolute', inset: 0, transformOrigin: '50% 46%', transform: `scale(${1.4 - 0.4 * p}) rotate(${Math.sin(t * 2) * 0.8}deg)`}}>
       <svg viewBox="0 0 1080 1920" style={svg}><path d="M540 560 L400 300 M540 560 L690 270 M300 1330 L260 1400 M780 1330 L820 1400" {...line} strokeWidth={16} /><circle cx="400" cy="300" r="22" fill={RED} /><circle cx="690" cy="270" r="22" fill={RED} /></svg>
