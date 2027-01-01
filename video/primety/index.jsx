@@ -23,7 +23,7 @@ const CAM = [
   [37.7, 1.26, 46, 42], [38.2, 1.62, 46, 40, 2], [38.44, 1.12, 46, 44], [39.75, 1.0, 46, 50], [43.14, 1.16, 46, 43], [44.02, 1.34, 46, 41], [44.82, 1.04, 46, 50],
   [45.9, 1.2, 46, 43], [46.86, 1.0, 46, 60], [52.4, 1.2, 46, 43], [53.9, 1.06, 46, 48], [55.1, 1.24, 46, 42],
   [56.98, 1.0, 46, 60], [58.74, 1.16, 52, 44], [59.58, 1.3, 46, 41], [60.6, 1.0, 50, 50], [61.76, 1.2, 46, 43], [63.26, 1.04, 46, 46], [64.45, 1.3, 46, 41], [65.66, 1.0, 46, 60],
-  [75.02, 1.0, 46, 60], [81.72, 1.14, 46, 44], [82.46, 1.0, 46, 50],
+  [75.02, 1.0, 46, 60], [81.72, 1.0, 46, 50],
 ];
 const camera = (t) => {
   let i = 0; while (i + 1 < CAM.length && CAM[i + 1][0] <= t) i++;
@@ -116,19 +116,19 @@ const Magnet = () => {
   const t = useT();
   return <svg viewBox="0 0 1080 1920" style={svg}>{[...Array(26)].map((_, i) => { const coin = i < 15, a = coin ? 35.9 + i * 0.055 : 36.72 + (i - 15) * 0.06, k = ramp(t, a, 0.72, Easing.in(Easing.quad)), an = i * 2.4 - 0.6, r = lerp(980, 60, k);
     if (t < a || k >= 1) return null;
-    return <g key={i} transform={`translate(${500 + Math.cos(an) * r} ${820 + Math.sin(an) * r * (Math.sin(an) > 0 ? 0.35 : 0.85)}) rotate(${(i % 2 ? 1 : -1) * k * 200}) scale(${1.15 - 0.45 * k})`}>{coin ? <><circle r="58" fill={PILL} stroke={DEEP} strokeWidth="6" /><text textAnchor="middle" y="27" style={{fontFamily: 'Inter', fontWeight: 600, fontSize: 76}} fill={DEEP}>₽</text></> : <Clover s={1.05} />}</g>; })}</svg>;
+    return <g key={i} transform={`translate(${500 + Math.cos(an) * r} ${820 + Math.sin(an) * r * (Math.sin(an) > 0 ? 0.35 : 0.85)}) rotate(${(i % 2 ? 1 : -1) * k * 200}) scale(${1.75 - 0.75 * k})`}>{coin ? <><circle r="58" fill={PILL} stroke={DEEP} strokeWidth="6" /><text textAnchor="middle" y="27" style={{fontFamily: 'Inter', fontWeight: 600, fontSize: 76}} fill={DEEP}>₽</text></> : <Clover s={1.05} />}</g>; })}</svg>;
 };
 /* checklist of what worked, and the one thing that did not */
 const Tick = ({p, s = 58, bad}) => <svg viewBox="0 0 60 60" width={s} height={s} style={{overflow: 'visible', flex: 'none'}}><rect x="3" y="3" width="54" height="54" rx="14" fill={bad ? RED : 'none'} fillOpacity={bad ? p : 0} stroke={PINK} strokeWidth="5" />
   <path d={bad ? 'M17 17 L43 43 M43 17 L17 43' : 'M13 31 L26 45 L54 6'} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} fill="none" stroke={bad ? '#fff' : PINK} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" opacity={p > 0 ? 1 : 0} /></svg>;
 const LIST = [['виноград', 46.95], ['записка', 47.1], ['обращение', 47.25], ['бельё', 47.4], ['платье', 47.55], ['маникюр', 48.0]];
 const Checklist = () => { const t = useT(), o = 1 - ramp(t, 52.15, 0.2); return LIST.map(([s, a], i) => { const last = i === 5, p = pop(t, a, 15, 220), hit = last ? 51.56 : a + 0.14, j = last && t > hit ? Math.exp(-(t - hit) * 6) * Math.sin((t - hit) * 50) * 14 : 0;
-  return <div key={s} style={{position: 'absolute', left: (i > 2 ? 610 : 110) + j, top: 165 + (i % 3) * 112, display: 'flex', alignItems: 'center', gap: 24, opacity: Math.min(o, t < a ? 0 : 1), transform: `translateY(${(1 - p) * 40}px) scale(${last ? 1 + 0.12 * ramp(t, hit, 0.15) : 1})`, transformOrigin: '0 50%'}}><Tick p={ramp(t, hit, 0.22)} bad={last} /><span style={{...hand, fontSize: 74}}>{s}</span></div>; }); };
+  return <div key={s} style={{position: 'absolute', left: (i > 2 ? 615 : 110) + j, top: 165 + (i % 3) * 112, display: 'flex', alignItems: 'center', gap: 20, opacity: Math.min(o, t < a ? 0 : 1), transform: `translateY(${(1 - p) * 40}px) scale(${last ? 1 + 0.05 * ramp(t, hit, 0.15) : 1})`, transformOrigin: '0 50%'}}><Tick s={52} p={ramp(t, hit, 0.22)} bad={last} /><span style={{...hand, fontSize: 62}}>{s}</span></div>; }); };
 /* "ничего страшного": the cross drops off and becomes a tick */
 const Forgive = () => { const t = useT(), p = pop(t, 57.05, 15, 200) * (1 - ramp(t, 58.55, 0.18)), k = ramp(t, 57.62, 0.5, Easing.in(Easing.quad));
   return <div style={{position: 'absolute', left: 0, width: 1080, top: 290, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 38, transform: `scale(${p})`}}>
     <div style={{position: 'relative', width: 130, height: 130}}><Tick s={130} p={ramp(t, 58.0, 0.25)} /><div style={{position: 'absolute', inset: 0, transformOrigin: '90% 90%', transform: `translate(${-k * 160}px, ${k * 900}px) rotate(${-k * 150}deg)`}}><Tick s={130} p={1} bad /></div></div>
-    <span style={{...hand, fontSize: 165}}>маникюр</span></div>; };
+    <span style={{...hand, fontSize: 138}}>маникюр</span></div>; };
 /* "никак не прикопаться": inspecting the nails */
 const Lens = ({f}) => { const t = useT(), p = pop(t, 60.72, 16, 200) * (1 - ramp(t, 61.66, 0.14)), z = 2.1, r = 205;
   const sx = 668, sy = interpolate(t, [60.7, 60.95, 61.2], [1060, 980, 905], clamp), cx = 800, cy = sy - 20;
@@ -146,7 +146,7 @@ const Luck = ({a, fill, len, out, pulses = []}) => { const t = useT(), p = ramp(
     <div style={{marginTop: 18, height: 84, borderRadius: 42, border: `7px solid ${PINK}`, padding: 9, boxSizing: 'border-box'}}><div style={{width: `${Math.max(7, p * 100)}%`, height: '100%', borderRadius: 30, background: RED}} /></div></div>; };
 const Toggle = ({a, off, x, children}) => { const t = useT(), k = ramp(t, off, 0.2, io); return <div style={{position: 'absolute', left: x, top: 420, display: 'flex', gap: 22, alignItems: 'center', opacity: ramp(t, a, 0.15) * (1 - ramp(t, 79.7, 0.18)), transform: `translateY(${(1 - pop(t, a, 15, 220)) * 40}px)`}}>
   <div style={{width: 124, height: 70, borderRadius: 35, boxSizing: 'border-box', border: `6px solid ${PINK}`, background: `rgba(224,32,43,${1 - k})`, position: 'relative'}}><div style={{position: 'absolute', top: 6, left: lerp(60, 6, k), width: 46, height: 46, borderRadius: 23, background: PINK}} /></div>
-  <span style={{...hand, fontSize: 74, opacity: 1 - 0.45 * k}}>{children}</span></div>; };
+  <span style={{...hand, fontSize: 60, opacity: 1 - 0.45 * k}}>{children}</span></div>; };
 /* happiness = rays, love = heart, "все блага" = everything around it, "приходят вам" = flies to the viewer */
 const Glow = () => { const t = useT(), h = ramp(t, 71.9, 0.6, io), beat = 1 + 0.045 * Math.pow(Math.max(0, Math.sin((t - 72.4) * 7.5)), 3), fly = ramp(t, 74.26, 0.7, Easing.in(Easing.quad));
   return <svg viewBox="0 0 1080 1920" style={svg}><g transform="translate(500 800)">
@@ -158,9 +158,8 @@ const Goods = () => { const t = useT(), fly = ramp(t, 74.26, 0.75, Easing.in(Eas
 /* "сбывайте свои мечты сами": tick the box yourself */
 const Dreams = () => { const t = useT(), o = 1 - ramp(t, 81.55, 0.15), p = pop(t, 80.06, 14, 190), w = pop(t, 80.78, 14, 200), h = ramp(t, 81.2, 0.26, io);
   return <div style={{position: 'absolute', left: 0, width: 1080, top: 265, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 46, opacity: o}}><div style={{transform: `scale(${p * (1 + 0.1 * Math.sin(Math.PI * h))})`}}><Tick s={215} p={h} /></div><span style={{...hand, fontSize: 228, opacity: t < 80.78 ? 0 : 1, transform: `translateY(${(1 - w) * 60}px)`}}>мечты</span></div>; };
-/* "обнимаю": a line wraps around her, behind then in front */
-const Hug = ({front}) => { const t = useT(), p = ramp(t, 82.5, 0.5, io), q = pop(t, 82.95, 9, 200), rx = 480 - 65 * q;
-  return <svg viewBox="0 0 1080 1920" style={svg}>{[0, 46, 92].map((d, i) => { const r = rx - i * 14, k = Math.max(0, Math.min(1, p * 1.3 - i * 0.12)); return <path key={i} d={front ? `M${500 - r} ${1060 + d} A${r} 150 0 0 0 ${500 + r} ${1060 + d}` : `M${500 - r} ${1060 + d} A${r} 150 0 0 1 ${500 + r} ${1060 + d}`} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} {...line} stroke={i === 1 ? RED : PINK} strokeWidth={17} opacity={k > 0 ? 1 : 0} />; })}</svg>; };
+/* goodbye: one heart drawn around her */
+const Bye = () => { const t = useT(), p = ramp(t, 82.3, 0.6, io); return <svg viewBox="0 0 1080 1920" style={svg}><path d={HEART} transform={`translate(500 860) scale(${10 + 0.25 * Math.sin((t - 82.9) * 10)})`} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} fill="none" stroke={PINK} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" opacity={p > 0 ? 1 : 0} /></svg>; };
 
 const BEHIND = [ // [from, to, graphic behind her]
   [0, 2.9, <Count a={0.1} to={26} y={205} size={690} len={0.75} />],
@@ -176,22 +175,22 @@ const BEHIND = [ // [from, to, graphic behind her]
   [65.66, 67.2, <Year a={65.7} roll={66.2} out={67.2} />],
   [67.2, 70.3, <Luck a={67.25} fill={67.6} len={0.9} out={70.3} pulses={[68.5, 69.9]} />],
   [70.6, 75.02, <Glow />],
-  [75.02, 79.96, <><Luck a={75.15} fill={70} len={1} out={79.9} pulses={[77.65, 78.5]} /><Toggle a={76.94} off={77.5} x={110}>виноград</Toggle><Toggle a={77.1} off={78.34} x={600}>бумага</Toggle></>],
+  [75.02, 79.96, <><Luck a={75.15} fill={70} len={1} out={79.9} pulses={[77.65, 78.5]} /><Toggle a={76.94} off={77.5} x={110}>виноград</Toggle><Toggle a={77.1} off={78.34} x={615}>бумага</Toggle></>],
   [79.96, 81.72, <Dreams />],
-  [82.46, 99, <Hug />],
+  [82.2, 99, <Bye />],
 ];
-const FRONT = [[19.28, 21.62, () => <Grapes a={19.3} eat={20.24} step={0.1} />], [60.7, 61.76, (f) => <Lens f={f} />], [72.8, 75.02, () => <Goods />], [81.15, 81.72, () => <svg viewBox="0 0 1080 1920" style={svg}><Burst x={110} y={270} a={81.34} rot={-40} /><Burst x={975} y={270} a={81.34} rot={40} /></svg>], [82.46, 99, () => <Hug front />]];
+const FRONT = [[19.28, 21.62, () => <Grapes a={19.3} eat={20.24} step={0.1} />], [60.7, 61.76, (f) => <Lens f={f} />], [72.8, 75.02, () => <Goods />], [81.15, 81.72, () => <svg viewBox="0 0 1080 1920" style={svg}><Burst x={110} y={270} a={81.34} rot={-40} /><Burst x={975} y={270} a={81.34} rot={40} /></svg>]];
 function Gone({at, children}) { const t = useT(), k = ramp(t, at, 0.35, Easing.in(Easing.quad)); return <div style={{position: 'absolute', inset: 0, opacity: 1 - k, transform: `translateY(${k * 260}px)`}}>{children}</div>; }
 
 /* "обложиться": her own rituals surround her, later they fly away */
 const RIT = [['12 виноградин', 300, 330, -5], ['записка', 790, 470, 7], ['красное бельё', 760, 250, 4], ['обращение', 235, 560, 6], ['бой курантов', 250, 1180, -6], ['платье', 900, 1130, 5]];
-const RIT2 = [['12 виноградин', 235, 560, -5], ['записка', 905, 540, 7], ['красное бельё', 860, 1190, 4], ['обращение', 170, 800, 6], ['бой курантов', 235, 1210, -6], ['платье', 940, 820, 5]];
+const RIT2 = [['12 виноградин', 260, 500, -5], ['записка', 850, 490, 7], ['красное бельё', 835, 1190, 4], ['обращение', 195, 700, 6], ['бой курантов', 245, 1210, -6], ['платье', 900, 720, 5]];
 const Rituals = () => {
   const t = useT(), one = t < 50, a = one ? 39.8 : 68.78, step = one ? 0.33 : 0.05;
   if (!((t > 39.75 && t < 43.14) || (t > 68.75 && t < 70.15))) return null;
   const out = one ? 0 : ramp(t, 69.5, 0.5, Easing.in(Easing.quad));
   return (one ? RIT.slice(0, 5) : RIT2).map(([s, x, y, r], i) => { const p = pop(t, a + i * step, 12, 220), dx = x - 500, dy = y - 760;
-    return <div key={s} style={{position: 'absolute', left: x, top: y, transform: `translate(-50%,-50%) translate(${dx * out * 3.2}px, ${dy * out * 3.2 + Math.sin(t * 3 + i) * 7}px) rotate(${r + out * 160 * (i % 2 ? 1 : -1)}deg) scale(${p})`}}><Note i={i}>{s}</Note></div>; });
+    return <div key={s} style={{position: 'absolute', left: x, top: y, transform: `translate(-50%,-50%) translate(${dx * out * 3.2}px, ${dy * out * 3.2 + Math.sin(t * 3 + i) * 7}px) rotate(${r + out * 160 * (i % 2 ? 1 : -1)}deg) scale(${p})`}}><Note i={i} size={one ? 60 : 50}>{s}</Note></div>; });
 };
 
 /* "новогоднее обращение": she is on TV */
