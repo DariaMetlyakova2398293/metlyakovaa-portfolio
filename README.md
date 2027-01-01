@@ -60,3 +60,4 @@ Remotion и HyperFrames стоят отдельно от сайта, в папк
 - `cd video && npm ci` устанавливает оба инструмента.
 - `npx remotion studio <файл входа>` и `npx remotion render <файл входа> <композиция> out.mp4` запускают Remotion.
 - `npx hyperframes init <папка>`, `npx hyperframes preview <папка>` и `npx hyperframes render <папка>` запускают HyperFrames.
+- `video/primety` — ролик из записи на телефон: `prep.py` вырезает паузы и отделяет человека от фона, `words.py` собирает субтитры, `sfx.py` делает звуки, `stills.mjs` показывает контрольные кадры. Исходное видео и готовый файл в репозиторий не входят.
